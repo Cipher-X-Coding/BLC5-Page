@@ -31,7 +31,10 @@ const DEFAULT_SETTINGS = {
   titleLine1: 'پیش ثبت نام دوره',
   titleLine2: 'کد ۵ شیر های بیلیونر',
   titleEn: 'Billionaire Lions Course 5',
-  capacity: 100,
+  capacity: 49,
+  settingsVersion: 2,
+  fakeRegistrations: 0,
+  theme: 'dark',
   capacityLabel: 'ظرفیت باقیمانده',
   aboutTitle: 'کد ۵ شیر های بیلیونر',
   aboutLead: 'تجربه‌ای آموزشی متمرکز بر ذهنیت، استراتژی و اقدام؛ طراحی‌شده برای کسانی که می‌خواهند با چارچوبی روشن، از ایده تا نتیجه پیش بروند و مسیر رشد خود را با آگاهی بیشتر بسازند.',
@@ -181,7 +184,15 @@ const isAdmin = (req) => {
 const getSettings = () => {
   try {
     const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
-    return { ...DEFAULT_SETTINGS, ...saved };
+    const merged = { ...DEFAULT_SETTINGS, ...saved };
+    /* One-time migration: capacity becomes 49 on existing installs.
+       Once settings are saved again the marker persists and any capacity
+       chosen in the panel is respected. */
+    if (saved.settingsVersion !== 2) {
+      merged.capacity = 49;
+      merged.settingsVersion = 2;
+    }
+    return merged;
   } catch (_) {
     return { ...DEFAULT_SETTINGS };
   }
@@ -229,6 +240,15 @@ const sanitizeSettings = (input) => {
     out.webhookUrl = /^https?:\/\/\S+$/i.test(url) ? url : '';
   }
   if (input.telegramEnabled !== undefined) out.telegramEnabled = Boolean(input.telegramEnabled);
+  if (input.fakeRegistrations !== undefined) {
+    const n = Number(input.fakeRegistrations);
+    out.fakeRegistrations = Number.isFinite(n)
+      ? Math.min(Math.max(Math.round(n), 0), 10000)
+      : cur.fakeRegistrations || 0;
+  }
+  if (input.theme !== undefined) {
+    out.theme = input.theme === 'light' ? 'light' : 'dark';
+  }
   if (input.telegramBotToken !== undefined) {
     const token = cleanStr(input.telegramBotToken, 100);
     out.telegramBotToken = /^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(token) ? token : '';
@@ -427,6 +447,7 @@ const validate = (input) => {
   const phone = normalizePhone(input.phone);
   const email = cleanStr(input.email, 120);
   const city = cleanStr(input.city, 60);
+  const workField = cleanStr(input.workField, 60);
   const source = cleanStr(input.source, 30);
   const consent = input.consent === true;
 
@@ -437,7 +458,7 @@ const validate = (input) => {
     return { error: 'گزینهٔ نحوهٔ آشنایی معتبر نیست' };
   }
   if (!consent) return { error: 'برای ثبت نام، موافقت با اطلاع‌رسانی الزامی است' };
-  return { record: { fullname, phone, email, city, source, consent } };
+  return { record: { fullname, phone, email, city, workField, source, consent } };
 };
 
 const loadRecords = () => {
@@ -476,10 +497,12 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/stats' && req.method === 'GET') {
     const settings = getSettings();
-    const registrations = loadRecords().length;
+    const realRegistrations = loadRecords().length;
+    const registrations = realRegistrations + (Number(settings.fakeRegistrations) || 0);
     return sendJson(res, 200, {
       ok: true,
       registrations,
+      realRegistrations,
       capacity: settings.capacity,
       remaining: Math.max(0, settings.capacity - registrations),
     });
@@ -497,7 +520,8 @@ const server = http.createServer(async (req, res) => {
     if (error) return sendJson(res, 400, { ok: false, message: error });
 
     const existing = loadRecords();
-    if (existing.length >= settings.capacity) {
+    const fakeCount = Number(settings.fakeRegistrations) || 0;
+    if (existing.length + fakeCount >= settings.capacity) {
       return sendJson(res, 409, { ok: false, message: 'ظرفیت دوره تکمیل شده است' });
     }
     if (existing.some((r) => r.phone === record.phone)) {
@@ -530,8 +554,8 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 201, {
       ok: true,
       code: entry.code,
-      registrations: existing.length + 1,
-      remaining: Math.max(0, settings.capacity - existing.length - 1),
+      registrations: existing.length + 1 + fakeCount,
+      remaining: Math.max(0, settings.capacity - existing.length - 1 - fakeCount),
       telegramStartUrl: settings.telegramEnabled && settings.telegramBotToken && settings.telegramBotUsername
         ? `https://t.me/${settings.telegramBotUsername}?start=${entry.code}`
         : '',
@@ -677,7 +701,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/registrations.csv' && req.method === 'GET') {
     if (!isAdmin(req)) return sendJson(res, 401, { ok: false, message: 'دسترسی غیرمجاز' });
     const records = loadRecords();
-    const cols = ['code', 'fullname', 'phone', 'email', 'city', 'source', 'createdAt'];
+    const cols = ['code', 'fullname', 'phone', 'email', 'city', 'workField', 'source', 'createdAt'];
     const rows = [cols.map(csvCell).join(','),
       ...records.map((r) => cols.map((c) => csvCell(r[c])).join(','))];
     return send(res, 200, '\uFEFF' + rows.join('\r\n'), {
@@ -709,13 +733,14 @@ const server = http.createServer(async (req, res) => {
       /* Inject the current remaining capacity so the hero number box is
          sized correctly on first paint (no 3-digit flash then resize). */
       const settings = getSettings();
-      const registrations = loadRecords().length;
+      const registrations = loadRecords().length + (Number(settings.fakeRegistrations) || 0);
       const remaining = Math.max(0, settings.capacity - registrations);
       const html = body.toString('utf8')
         .replaceAll('__BLC5VAL_DIGITS__', String(String(remaining).length))
         .replaceAll('__BLC5VAL_REMAINING__', String(remaining))
         .replaceAll('__BLC5VAL_REGISTERED__', String(registrations))
-        .replaceAll('__BLC5VAL_CAPACITY__', String(settings.capacity));
+        .replaceAll('__BLC5VAL_CAPACITY__', String(settings.capacity))
+        .replaceAll('__BLC5VAL_THEME__', settings.theme === 'light' ? 'light' : 'dark');
       body = Buffer.from(html, 'utf8');
     }
     return sendBuffer(req, res, body, MIME['.html'], '.html');
