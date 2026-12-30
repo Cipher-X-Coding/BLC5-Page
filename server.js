@@ -461,6 +461,35 @@ const validate = (input) => {
   return { record: { fullname, phone, email, city, workField, source, consent } };
 };
 
+/* ── Expert follow-up (کارشناس): status, note, next follow-up ───────────── */
+const FOLLOW_STATUSES = [
+  'new', 'in_progress', 'contacted', 'interview',
+  'accepted', 'rejected', 'no_answer', 'invalid',
+];
+
+const validateFollowUpdate = (input) => {
+  const update = {};
+  if (input.followStatus !== undefined) {
+    if (!FOLLOW_STATUSES.includes(input.followStatus)) {
+      return { error: 'وضعیت پیگیری معتبر نیست' };
+    }
+    update.followStatus = input.followStatus;
+  }
+  if (input.expertName !== undefined) update.expertName = cleanStr(input.expertName, 60);
+  if (input.expertNote !== undefined) update.expertNote = cleanStr(input.expertNote, 1000);
+  if (input.nextFollowAt !== undefined) {
+    const raw = cleanStr(input.nextFollowAt, 40);
+    if (!raw) {
+      update.nextFollowAt = '';
+    } else {
+      const d = new Date(raw);
+      if (Number.isNaN(d.getTime())) return { error: 'تاریخ پیگیری معتبر نیست' };
+      update.nextFollowAt = d.toISOString();
+    }
+  }
+  return { update };
+};
+
 const loadRecords = () => {
   if (!fs.existsSync(DATA_FILE)) return [];
   return fs.readFileSync(DATA_FILE, 'utf8')
@@ -686,6 +715,23 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, records, total: records.length });
   }
 
+  const patchMatch = pathname.match(/^\/api\/registrations\/([a-zA-Z0-9-]+)$/);
+  if (patchMatch && req.method === 'PATCH') {
+    if (!isAdmin(req)) return sendJson(res, 401, { ok: false, message: 'دسترسی غیرمجاز' });
+    let input;
+    try { input = JSON.parse(await readBody(req)); }
+    catch (_) { return sendJson(res, 400, { ok: false, message: 'دادهٔ معتبر نیست' }); }
+    const { error, update } = validateFollowUpdate(input || {});
+    if (error) return sendJson(res, 400, { ok: false, message: error });
+    const records = loadRecords();
+    const index = records.findIndex((r) => r.id === patchMatch[1]);
+    if (index === -1) return sendJson(res, 404, { ok: false, message: 'رکورد یافت نشد' });
+    records[index] = { ...records[index], ...update };
+    saveRecords(records);
+    console.log(`[BLC5] Follow-up updated for ${records[index].code}`);
+    return sendJson(res, 200, { ok: true, record: records[index] });
+  }
+
   const delMatch = pathname.match(/^\/api\/registrations\/([a-zA-Z0-9-]+)$/);
   if (delMatch && req.method === 'DELETE') {
     if (!isAdmin(req)) return sendJson(res, 401, { ok: false, message: 'دسترسی غیرمجاز' });
@@ -701,7 +747,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/registrations.csv' && req.method === 'GET') {
     if (!isAdmin(req)) return sendJson(res, 401, { ok: false, message: 'دسترسی غیرمجاز' });
     const records = loadRecords();
-    const cols = ['code', 'fullname', 'phone', 'email', 'city', 'workField', 'source', 'createdAt'];
+    const cols = ['code', 'fullname', 'phone', 'email', 'city', 'workField', 'source', 'followStatus', 'expertName', 'nextFollowAt', 'expertNote', 'createdAt'];
     const rows = [cols.map(csvCell).join(','),
       ...records.map((r) => cols.map((c) => csvCell(r[c])).join(','))];
     return send(res, 200, '\uFEFF' + rows.join('\r\n'), {
