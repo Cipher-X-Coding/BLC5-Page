@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>ثبت نام‌شده‌ها | BLC5</title>
   <link rel="icon" type="image/webp" href="/assets/img/blc5-emblem.webp">
-  <link rel="stylesheet" href="/assets/css/panel.css?v=1">
+  <link rel="stylesheet" href="/assets/css/panel.css?v=4">
 </head>
 <body>
   <nav class="navbar">
@@ -77,6 +77,17 @@
           <option value="friend">معرفی دوستان</option>
           <option value="other">سایر</option>
         </select>
+        <select id="status-filter" aria-label="فیلتر وضعیت پیگیری">
+          <option value="">همه وضعیت‌ها</option>
+          <option value="new">جدید</option>
+          <option value="in_progress">در حال پیگیری</option>
+          <option value="contacted">تماس گرفته شد</option>
+          <option value="interview">مصاحبه هماهنگ شد</option>
+          <option value="accepted">قبول شد</option>
+          <option value="rejected">رد شد</option>
+          <option value="no_answer">بی‌پاسخ</option>
+          <option value="invalid">نامعتبر</option>
+        </select>
       </div>
 
       <div class="table-wrap">
@@ -91,6 +102,7 @@
               <th>حوزه کاری</th>
               <th>نحوه آشنایی</th>
               <th>تاریخ ثبت</th>
+              <th>وضعیت پیگیری</th>
               <th>عملیات</th>
             </tr>
           </thead>
@@ -103,7 +115,8 @@
     </section>
   </div>
 
+  <datalist id="expert-names"></datalist>
   <script src="/assets/js/panel-common.js?v=1"></script>
-  <script src="/assets/js/registrants.js?v=1"></script>
+  <script src="/assets/js/registrants.js?v=2"></script>
 </body>
 </html>
