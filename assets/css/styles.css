@@ -95,11 +95,13 @@ html {
   scroll-behavior: smooth;
   background: var(--bg-deep);
   -webkit-text-size-adjust: 100%;
+  touch-action: pan-y;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  touch-action: pan-y;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-fa);
@@ -210,17 +212,17 @@ a { color: inherit; text-decoration: none; }
 
 .hero-media {
   position: absolute;
-  inset: -4% 0 0;
+  inset: -6% 0 -6%;
   z-index: -1;
   overflow: hidden;
+  will-change: transform;
 }
 .hero-bg {
   width: 100%;
   height: 108%;
   object-fit: cover;
   object-position: 50% 12%;
-  transform: scale(1.03);
-  animation: kenBurns 24s ease-in-out infinite alternate;
+  transform: translate3d(0, 0, 0) scale(1.03);
   will-change: transform;
 }
 .hero-overlay {
@@ -268,11 +270,11 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   justify-content: flex-end;
   text-align: center;
-  padding-bottom: 24px;
+  padding-bottom: 16px;
 }
 
 .hero-kicker {
-  margin: 0 0 22px;
+  margin: 0 0 16px;
   font-family: var(--font-en);
   font-size: 10px;
   font-weight: 600;
@@ -343,7 +345,7 @@ a { color: inherit; text-decoration: none; }
 
 /* ── Apple-inspired wheel picker for 100 ───────────────────────────────── */
 .hero-count-wrap {
-  margin-top: 10px;
+  margin-top: 8px;
   position: relative;
   display: flex;
   justify-content: center;
@@ -369,7 +371,7 @@ a { color: inherit; text-decoration: none; }
 
 
 .picker {
-  --row: 56px;
+  --row: 48px;
   position: relative;
   pointer-events: none;
   user-select: none;
@@ -465,17 +467,17 @@ a { color: inherit; text-decoration: none; }
 }
 
 .hero-capacity {
-  margin: 4px 0 0;
-  font-size: 21px;
+  margin: 2px 0 0;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: -.015em;
   color: var(--gold);
   text-shadow: 0 2px 18px rgba(255, 211, 78, .35);
 }
 .capacity-meter {
-  width: 148px;
+  width: 132px;
   height: 2px;
-  margin-top: 12px;
+  margin-top: 8px;
   border-radius: 99px;
   background: rgba(255, 211, 78, .16);
   overflow: hidden;
@@ -1039,18 +1041,37 @@ a { color: inherit; text-decoration: none; }
   gap: 8px;
   padding: 12px 22px;
   border-radius: 999px;
-  background: linear-gradient(110deg, #f6d273, #ffda5f 50%, #e5ac42);
+  overflow: hidden;
+  background: linear-gradient(110deg, #e5ac42 0%, #ffdf7c 22%, #fff1b8 36%, #f6c455 55%, #e5ac42 76%, #ffe58f 100%);
+  background-size: 260% 100%;
   color: #1a1307;
   font-size: 13px;
   font-weight: 800;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .5), 0 4px 18px rgba(230, 172, 66, .34);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .5), 0 0 22px rgba(255, 211, 78, .45);
   opacity: 0;
   pointer-events: none;
   transition: transform .5s var(--ease-out), opacity .35s;
 }
-.floating-cta.visible { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.floating-cta.visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+  animation: ctaGradient 3.6s linear infinite, ctaGlow 2.4s ease-in-out infinite;
+}
+.floating-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .8), transparent);
+  transform: skewX(-20deg);
+  animation: ctaShine 3.2s ease-in-out 1s infinite;
+  pointer-events: none;
+}
 .floating-cta svg { width: 16px; height: 16px; }
-.floating-cta:hover { filter: brightness(1.06); }
+.floating-cta:hover { filter: brightness(1.08); }
 
 /* ═══════════════════════════ ANIMATIONS ════════════════════════════════ */
 .reveal {
@@ -1069,9 +1090,17 @@ a { color: inherit; text-decoration: none; }
   from { opacity: 0; transform: translateY(24px); filter: blur(7px); }
   to   { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
-@keyframes kenBurns {
-  from { transform: scale(1.03) translateY(0); }
-  to   { transform: scale(1.10) translateY(-1.2%); }
+@keyframes ctaGradient {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 260% 50%; }
+}
+@keyframes ctaGlow {
+  0%, 100% { box-shadow: 0 12px 30px rgba(0, 0, 0, .5), 0 0 16px rgba(255, 211, 78, .32); }
+  50%      { box-shadow: 0 12px 30px rgba(0, 0, 0, .5), 0 0 32px rgba(255, 211, 78, .72), 0 0 8px rgba(255, 240, 184, .5); }
+}
+@keyframes ctaShine {
+  0%, 55% { left: -60%; }
+  85%, 100% { left: 140%; }
 }
 @keyframes floatDown {
   0%, 100% { transform: translateY(0); opacity: .75; }
@@ -1120,5 +1149,5 @@ a { color: inherit; text-decoration: none; }
   .hero { padding-inline: 22px; }
   .form-card { padding-inline: 16px; }
   .field-row { grid-template-columns: 1fr; gap: 0; }
-  .picker { --row: 48px; }
+  .picker { --row: 44px; }
 }

@@ -8,6 +8,13 @@
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ── Disable pinch / gesture zoom on touch devices ─────────────────────── */
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+
   /* ── Utilities ─────────────────────────────────────────────────────────── */
   const toLatinDigits = (str) => String(str)
     .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
@@ -259,31 +266,63 @@
     }
   }
 
-  /* ── Scroll effects: progress, parallax, floating CTA ──────────────────── */
+  /* ── Scroll effects: smooth hero zoom, progress, floating CTA ──────────── */
   const progressBar = $('#scroll-progress-bar');
   const heroMedia = $('.hero-media');
+  const heroBg = $('.hero-bg');
   const hero = $('#hero');
   const floatingCta = $('#floating-cta');
   let registerVisible = false;
-  let ticking = false;
 
-  const updateScroll = () => {
-    const y = window.scrollY || document.documentElement.scrollTop;
+  /* Smooth (lerped) scroll values so the hero zoom glides instead of stepping */
+  let targetY = window.scrollY || 0;
+  let smoothY = targetY;
+  let rafId = null;
+
+  const readScroll = () => window.scrollY || document.documentElement.scrollTop || 0;
+
+  const applyScroll = (y) => {
     const max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
     if (progressBar) progressBar.style.width = (Math.min(y / max, 1) * 100).toFixed(2) + '%';
 
-    if (heroMedia && !reducedMotion && y < hero.offsetHeight + 100) {
-      heroMedia.style.transform = `translate3d(0, ${Math.min(y * 0.2, 88).toFixed(1)}px, 0)`;
+    if (!reducedMotion && hero) {
+      const heroH = Math.max(hero.offsetHeight, 1);
+      const progress = Math.min(Math.max(y / heroH, 0), 1);
+      /* Zoom the backdrop 1.03 → 1.14 across the hero, drifting up slightly */
+      if (heroBg) {
+        const scale = 1.03 + progress * 0.11;
+        heroBg.style.transform = `translate3d(0, ${(-progress * 18).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      }
+      if (heroMedia) {
+        heroMedia.style.transform = `translate3d(0, ${(progress * 36).toFixed(2)}px, 0)`;
+      }
     }
-    if (floatingCta) {
-      const show = y > hero.offsetHeight * 0.72 && !registerVisible;
+    if (floatingCta && hero) {
+      const show = targetY > hero.offsetHeight * 0.72 && !registerVisible;
       floatingCta.classList.toggle('visible', show);
     }
-    ticking = false;
+  };
+
+  const smoothLoop = () => {
+    smoothY += (targetY - smoothY) * 0.12;
+    if (Math.abs(targetY - smoothY) < 0.05) smoothY = targetY;
+    applyScroll(smoothY);
+    if (smoothY !== targetY) {
+      rafId = requestAnimationFrame(smoothLoop);
+    } else {
+      rafId = null;
+    }
+  };
+
+  const updateScroll = () => {
+    targetY = readScroll();
+    smoothY = targetY;
+    applyScroll(smoothY);
   };
 
   window.addEventListener('scroll', () => {
-    if (!ticking) { ticking = true; requestAnimationFrame(updateScroll); }
+    targetY = readScroll();
+    if (rafId === null) rafId = requestAnimationFrame(smoothLoop);
   }, { passive: true });
   window.addEventListener('resize', updateScroll, { passive: true });
   updateScroll();
