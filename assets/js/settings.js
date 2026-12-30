@@ -109,6 +109,7 @@
       textField.appendChild(makeEl('label', null, 'متن باکس'));
       const textInput = document.createElement('textarea');
       textInput.maxLength = 300;
+      textInput.rows = 3;
       textInput.value = box.text || '';
       textInput.addEventListener('input', () => { box.text = textInput.value; });
       textField.appendChild(textInput);

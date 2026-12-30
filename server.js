@@ -198,7 +198,7 @@ const getSettings = () => {
   }
 };
 
-const cleanStr = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+const cleanStr = (v, max) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim().slice(0, max);
 
 const sanitizeSettings = (input) => {
   const cur = getSettings();
