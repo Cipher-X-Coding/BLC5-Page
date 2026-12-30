@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>تنظیمات سایت | BLC5</title>
   <link rel="icon" type="image/webp" href="/assets/img/blc5-emblem.webp">
-  <link rel="stylesheet" href="/assets/css/panel.css?v=1">
+  <link rel="stylesheet" href="/assets/css/panel.css?v=2">
 </head>
 <body>
   <nav class="navbar">
@@ -86,6 +86,43 @@
         </div>
       </section>
 
+      <!-- About boxes & lists -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">باکس‌ها و متن‌های بخش «درباره دوره»</h2>
+            <p class="card-desc">متن، ترتیب و نمایش باکس‌های بخش درباره دوره و فهرست «این دوره برای شماست اگر…» را از اینجا تنظیم کنید. حداکثر ۸ باکس و ۶ مورد.</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="aboutEyebrow">برچسب بالای عنوان درباره دوره</label>
+            <input id="aboutEyebrow" name="aboutEyebrow" type="text" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="aboutAudienceTitle">عنوان فهرست «این دوره برای شماست اگر…»</label>
+            <input id="aboutAudienceTitle" name="aboutAudienceTitle" type="text" maxlength="100">
+          </div>
+          <div class="field full">
+            <label for="aboutQuote">جملهٔ نقل‌قول</label>
+            <input id="aboutQuote" name="aboutQuote" type="text" maxlength="300">
+            <span class="hint">برای پنهان‌کردن باکس نقل‌قول، خالی بگذارید.</span>
+          </div>
+        </div>
+
+        <h3 class="editor-subtitle">باکس‌های «درباره دوره»</h3>
+        <div class="about-editor-list" id="about-boxes-editor"></div>
+        <div class="editor-add-row">
+          <button class="btn btn--sm" id="add-about-box" type="button">+ افزودن باکس جدید</button>
+        </div>
+
+        <h3 class="editor-subtitle">موارد فهرست «این دوره برای شماست اگر…»</h3>
+        <div class="about-editor-list" id="audience-items-editor"></div>
+        <div class="editor-add-row">
+          <button class="btn btn--sm" id="add-audience-item" type="button">+ افزودن مورد جدید</button>
+        </div>
+      </section>
+
       <!-- Capacity & state -->
       <section class="card">
         <div class="card-head">
@@ -144,6 +181,6 @@
   </div>
 
   <script src="/assets/js/panel-common.js?v=1"></script>
-  <script src="/assets/js/settings.js?v=1"></script>
+  <script src="/assets/js/settings.js?v=2"></script>
 </body>
 </html>

@@ -34,6 +34,19 @@ const DEFAULT_SETTINGS = {
   capacityLabel: 'ظرفیت باقیمانده',
   aboutTitle: 'کد ۵ شیر های بیلیونر',
   aboutLead: 'تجربه‌ای آموزشی متمرکز بر ذهنیت، استراتژی و اقدام؛ طراحی‌شده برای کسانی که می‌خواهند با چارچوبی روشن، از ایده تا نتیجه پیش بروند و مسیر رشد خود را با آگاهی بیشتر بسازند.',
+  aboutEyebrow: 'درباره دوره',
+  aboutBoxes: [
+    { title: '۵ کد بنیادین', text: 'پنج اصل کاربردی برای شکل‌دادن به نگرش، تصمیم‌گیری و حرکت هدفمند.', enabled: true },
+    { title: 'ظرفیت محدود ۱۰۰ نفر', text: 'فضایی متمرکز و صمیمی برای همراهی نزدیک‌تر و تجربه‌ای باکیفیت‌تر.', enabled: true },
+    { title: 'پیش ثبت نام زودهنگام', text: 'رزرو جایگاه پیش از آغاز فرآیند رسمی و دریافت نخستین اطلاع‌رسانی‌ها.', enabled: true },
+  ],
+  aboutQuote: 'هر مسیر بزرگی، با یک تصمیم درست آغاز می‌شود.',
+  aboutAudienceTitle: 'این دوره برای شماست اگر…',
+  aboutAudienceItems: [
+    'به دنبال ساختار و نظم در مسیر پیشرفت خود هستید',
+    'می‌خواهید از پراکندگی به اقدامی مشخص و پیوسته برسید',
+    'آماده‌اید یک تجربهٔ متمرکز و پرانرژی را آغاز کنید',
+  ],
   registerTitle: 'جایگاه خودتان را رزرو کنید',
   registerLead: 'اطلاعات زیر را تکمیل کنید تا در نخستین فرصت جزئیات دوره با شما به اشتراک گذاشته شود.',
   formEnabled: true,
@@ -102,7 +115,8 @@ const sanitizeSettings = (input) => {
   const out = { ...cur };
   const textKeys = {
     titleLine1: 80, titleLine2: 100, titleEn: 120, capacityLabel: 60,
-    aboutTitle: 100, aboutLead: 600, registerTitle: 100, registerLead: 400,
+    aboutTitle: 100, aboutLead: 600, aboutEyebrow: 60, aboutQuote: 300,
+    aboutAudienceTitle: 100, registerTitle: 100, registerLead: 400,
     closedMessage: 300,
   };
   for (const [k, max] of Object.entries(textKeys)) {
@@ -117,6 +131,20 @@ const sanitizeSettings = (input) => {
     out.rotateSeconds = Number.isFinite(n) ? Math.min(Math.max(n, 2), 20) : cur.rotateSeconds;
   }
   if (input.formEnabled !== undefined) out.formEnabled = Boolean(input.formEnabled);
+  if (Array.isArray(input.aboutBoxes)) {
+    out.aboutBoxes = input.aboutBoxes.slice(0, 8)
+      .map((b) => ({
+        title: cleanStr(typeof b?.title === 'string' ? b.title : '', 80),
+        text: cleanStr(typeof b?.text === 'string' ? b.text : '', 300),
+        enabled: b?.enabled !== false,
+      }))
+      .filter((b) => b.title || b.text);
+  }
+  if (Array.isArray(input.aboutAudienceItems)) {
+    out.aboutAudienceItems = input.aboutAudienceItems.slice(0, 6)
+      .map((s) => cleanStr(typeof s === 'string' ? s : '', 200))
+      .filter(Boolean);
+  }
   if (input.webhookUrl !== undefined) {
     const url = cleanStr(input.webhookUrl, 400);
     out.webhookUrl = /^https?:\/\/\S+$/i.test(url) ? url : '';
@@ -125,8 +153,12 @@ const sanitizeSettings = (input) => {
 };
 
 const publicSettings = (s) => {
-  const { webhookUrl, ...rest } = s;
-  return rest;
+  const { webhookUrl, aboutBoxes, ...rest } = s;
+  return {
+    ...rest,
+    aboutBoxes: (Array.isArray(aboutBoxes) ? aboutBoxes : DEFAULT_SETTINGS.aboutBoxes)
+      .filter((b) => b && b.enabled !== false),
+  };
 };
 
 /* ── Registrations store ────────────────────────────────────────────────── */
@@ -249,6 +281,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 201, {
       ok: true,
       code: entry.code,
+      registrations: existing.length + 1,
       remaining: Math.max(0, settings.capacity - existing.length - 1),
       message: 'پیش ثبت نام با موفقیت ثبت شد',
     });
