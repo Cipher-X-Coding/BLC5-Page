@@ -63,9 +63,16 @@
   let formEnabled = true;
   let closedMessage = 'پیش ثبت نام در حال حاضر بسته است. به زودی با ما همراه باشید.';
   let updateCapacityDisplay = () => {}; // assigned below, triggered after registration
+  let registeredTotal = 0;
+  let revealObserver = null; // assigned by the scroll-reveal setup further below
 
   const picker = $('#capacity-picker');
   const meterFill = $('#capacity-meter-fill');
+  const registeredEl = $('#registered-count');
+  const stickyBar = $('#sticky-capacity');
+  const stickyNum = $('#sticky-capacity-num');
+  const stickyRegistered = $('#sticky-registered-text');
+  const stickyFill = $('#sticky-capacity-fill');
   const CYCLES = 5;                 // 0..9 repeated 5 times = 50 rows per wheel
   const CELLS = CYCLES * 10;
   const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
@@ -74,6 +81,28 @@
   const toFaDigits = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
   const rowHeight = () => parseFloat(getComputedStyle(picker).getPropertyValue('--row')) || 56;
   const digitsOf = (value) => String(clamp(value, 0, 999)).padStart(3, '0').split('').map(Number);
+
+  const registeredText = (n) => {
+    const count = Math.max(0, Math.floor(Number(n) || 0));
+    if (count === 0) return 'هنوز کسی ثبت‌نام نکرده است';
+    if (count === 1) return '۱ نفر ثبت‌نام کرده است';
+    return `${toFaDigits(count)} نفر ثبت‌نام کرده‌اند`;
+  };
+
+  const renderRegistered = () => {
+    const text = registeredText(registeredTotal);
+    if (registeredEl) registeredEl.textContent = text;
+    if (stickyRegistered) stickyRegistered.textContent = text;
+  };
+
+  const syncStickyCapacity = (value) => {
+    const remaining = clamp(value, 0, totalCapacity);
+    if (stickyNum) stickyNum.textContent = String(remaining);
+    if (stickyFill) {
+      stickyFill.style.width = (totalCapacity > 0 ? (remaining / totalCapacity) * 100 : 0) + '%';
+    }
+    renderRegistered();
+  };
 
   let flashTimer = null;
   const flashHighlight = () => {
@@ -89,7 +118,12 @@
 
     const syncValue = (value) => {
       picker.setAttribute('aria-label', `ظرفیت باقیمانده: ${toFaDigits(value)}`);
-      if (meterFill) meterFill.style.width = clamp(value, 0, 100) + '%';
+      if (meterFill) {
+        meterFill.style.width = (totalCapacity > 0
+          ? (clamp(value, 0, totalCapacity) / totalCapacity) * 100
+          : 0) + '%';
+      }
+      syncStickyCapacity(value);
     };
 
     const renderWheel = (w) => {
@@ -213,12 +247,85 @@
       } catch (_) { return totalCapacity; }
     };
 
+    /* ── About section: boxes, quote & audience rendered from settings ──── */
+    const observeReveal = (el, delay) => {
+      el.classList.add('reveal');
+      if (delay) el.style.setProperty('--reveal-delay', delay + 'ms');
+      if (!revealObserver) { el.classList.add('is-visible'); return; }
+      if (el.getBoundingClientRect().bottom < 0) { el.classList.add('is-visible'); return; }
+      revealObserver.observe(el);
+    };
+
+    const renderAboutBoxes = (boxes) => {
+      const grid = $('#about-boxes');
+      if (!grid || !Array.isArray(boxes)) return;
+      grid.textContent = '';
+      const enabled = boxes.filter((b) => b && b.enabled !== false && (b.title || b.text));
+      grid.hidden = enabled.length === 0;
+      enabled.forEach((box, i) => {
+        const card = document.createElement('article');
+        card.className = 'feature-card';
+        const num = document.createElement('span');
+        num.className = 'feature-num';
+        num.textContent = toFaDigits(String(i + 1).padStart(2, '0'));
+        card.appendChild(num);
+        if (box.title) {
+          const h = document.createElement('h3');
+          h.textContent = box.title;
+          card.appendChild(h);
+        }
+        if (box.text) {
+          const p = document.createElement('p');
+          p.textContent = box.text;
+          card.appendChild(p);
+        }
+        grid.appendChild(card);
+        observeReveal(card, i * 90);
+      });
+    };
+
+    const renderAbout = (s) => {
+      renderAboutBoxes(s.aboutBoxes);
+
+      const quote = $('#about-quote');
+      if (quote && typeof s.aboutQuote === 'string') quote.hidden = !s.aboutQuote.trim();
+
+      const audTitle = $('.audience-title');
+      if (audTitle && typeof s.aboutAudienceTitle === 'string') {
+        audTitle.textContent = s.aboutAudienceTitle;
+        audTitle.hidden = !s.aboutAudienceTitle.trim();
+      }
+
+      const items = Array.isArray(s.aboutAudienceItems)
+        ? s.aboutAudienceItems.filter((t) => typeof t === 'string' && t.trim())
+        : null;
+      const list = $('#about-audience-list');
+      if (list && items) {
+        list.textContent = '';
+        items.forEach((item, i) => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          list.appendChild(li);
+          observeReveal(li, i * 80);
+        });
+      }
+      const audience = $('#about-audience');
+      if (audience && items) {
+        const hasTitle = typeof s.aboutAudienceTitle === 'string' && s.aboutAudienceTitle.trim();
+        audience.hidden = items.length === 0 && !hasTitle;
+      }
+
+      const eyebrow = $('[data-setting="aboutEyebrow"]');
+      if (eyebrow && typeof s.aboutEyebrow === 'string') eyebrow.hidden = !s.aboutEyebrow.trim();
+    };
+
     const applySettings = (s) => {
       if (!s) return;
       $$('[data-setting]').forEach((el) => {
         const val = s[el.dataset.setting];
         if (typeof val === 'string' && val) el.textContent = val;
       });
+      renderAbout(s);
       if (Number.isFinite(Number(s.capacity))) totalCapacity = Math.max(1, Number(s.capacity));
       formEnabled = s.formEnabled !== false;
       if (typeof s.closedMessage === 'string' && s.closedMessage) closedMessage = s.closedMessage;
@@ -250,6 +357,7 @@
     })(updateCapacityDisplay);
 
     if (window.location.protocol === 'file:') {
+      registeredTotal = Math.max(0, totalCapacity - localRemaining());
       spinTo(localRemaining());
     } else {
       Promise.all([
@@ -257,6 +365,9 @@
         fetch('/api/stats').then((r) => r.json()).catch(() => null),
       ]).then(([s, stats]) => {
         applySettings(s);
+        if (stats && typeof stats.registrations === 'number') {
+          registeredTotal = stats.registrations;
+        }
         const remaining = stats && typeof stats.remaining === 'number'
           ? stats.remaining
           : localRemaining();
@@ -266,71 +377,130 @@
     }
   }
 
-  /* ── Scroll effects: smooth hero zoom, progress, floating CTA ──────────── */
+  /* ── Scroll effects: buttery hero zoom, sticky capacity bar, progress ────
+     The zoom is driven by a frame loop that reads the real scroll position
+     every animation frame and eases a virtual position toward it with
+     time-based exponential smoothing (~115ms glide). Native touch scrolling
+     delivers scroll events in bursts — reading scrollY per-frame plus easing
+     makes the image glide on its own instead of stepping with the finger.
+     Only ONE layer (the bg image) is transformed; moving the container too
+     repainted the overlay/sparkles every frame and caused the jank. */
   const progressBar = $('#scroll-progress-bar');
-  const heroMedia = $('.hero-media');
   const heroBg = $('.hero-bg');
   const hero = $('#hero');
   const floatingCta = $('#floating-cta');
+  const heroCountWrap = $('.hero-count-wrap');
   let registerVisible = false;
 
-  /* Smooth (lerped) scroll values so the hero zoom glides instead of stepping */
   let targetY = window.scrollY || 0;
   let smoothY = targetY;
+  let lastFrameT = performance.now();
   let rafId = null;
+  let heroInView = true;
+  let lastHeroTransform = '';
+  let lastProgress = '';
+  let stickyVisible = false;
+  let stickyThreshold = Number.POSITIVE_INFINITY;
 
   const readScroll = () => window.scrollY || document.documentElement.scrollTop || 0;
 
+  const docTop = (el) => {
+    let top = 0;
+    let node = el;
+    while (node) { top += node.offsetTop || 0; node = node.offsetParent; }
+    return top;
+  };
+
+  const measureSticky = () => {
+    if (heroCountWrap) {
+      stickyThreshold = docTop(heroCountWrap) + heroCountWrap.offsetHeight - 72;
+    }
+  };
+
   const applyScroll = (y) => {
     const max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-    if (progressBar) progressBar.style.width = (Math.min(y / max, 1) * 100).toFixed(2) + '%';
+    const pct = (Math.min(y / max, 1) * 100).toFixed(2) + '%';
+    if (progressBar && pct !== lastProgress) {
+      progressBar.style.width = pct;
+      lastProgress = pct;
+    }
 
-    if (!reducedMotion && hero) {
+    if (!reducedMotion && heroBg && hero) {
       const heroH = Math.max(hero.offsetHeight, 1);
-      const progress = Math.min(Math.max(y / heroH, 0), 1);
-      /* Zoom the backdrop 1.03 → 1.14 across the hero, drifting up slightly */
-      if (heroBg) {
-        const scale = 1.03 + progress * 0.11;
-        heroBg.style.transform = `translate3d(0, ${(-progress * 18).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-      }
-      if (heroMedia) {
-        heroMedia.style.transform = `translate3d(0, ${(progress * 36).toFixed(2)}px, 0)`;
+      if (y < heroH + 60) {
+        const p = clamp(y / heroH, 0, 1);
+        const scale = 1.03 + p * 0.11;
+        const transform = `translate3d(0, ${(-p * 14).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        if (transform !== lastHeroTransform) {
+          heroBg.style.transform = transform;
+          lastHeroTransform = transform;
+        }
       }
     }
+
     if (floatingCta && hero) {
       const show = targetY > hero.offsetHeight * 0.72 && !registerVisible;
       floatingCta.classList.toggle('visible', show);
     }
+
+    if (stickyBar) {
+      const show = targetY > stickyThreshold && !registerVisible;
+      if (show !== stickyVisible) {
+        stickyVisible = show;
+        stickyBar.classList.toggle('is-visible', show);
+        stickyBar.setAttribute('aria-hidden', String(!show));
+      }
+    }
   };
 
-  const smoothLoop = () => {
-    smoothY += (targetY - smoothY) * 0.12;
-    if (Math.abs(targetY - smoothY) < 0.05) smoothY = targetY;
+  const smoothLoop = (now) => {
+    rafId = null;
+    const dt = Math.min(Math.max(now - lastFrameT, 0), 50);
+    lastFrameT = now;
+    targetY = readScroll();
+    const diff = targetY - smoothY;
+    if (Math.abs(diff) < 0.08) smoothY = targetY;
+    else smoothY += diff * (1 - Math.exp(-dt / 115));
     applyScroll(smoothY);
-    if (smoothY !== targetY) {
+    const settling = Math.abs(targetY - smoothY) >= 0.08;
+    if (settling || heroInView) rafId = requestAnimationFrame(smoothLoop);
+  };
+
+  const wakeLoop = () => {
+    if (rafId === null) {
+      lastFrameT = performance.now();
       rafId = requestAnimationFrame(smoothLoop);
-    } else {
-      rafId = null;
     }
   };
 
   const updateScroll = () => {
     targetY = readScroll();
     smoothY = targetY;
+    lastFrameT = performance.now();
     applyScroll(smoothY);
   };
 
-  window.addEventListener('scroll', () => {
-    targetY = readScroll();
-    if (rafId === null) rafId = requestAnimationFrame(smoothLoop);
-  }, { passive: true });
-  window.addEventListener('resize', updateScroll, { passive: true });
+  window.addEventListener('scroll', wakeLoop, { passive: true });
+  window.addEventListener('wheel', wakeLoop, { passive: true });
+  window.addEventListener('touchmove', wakeLoop, { passive: true });
+  window.addEventListener('resize', () => { measureSticky(); updateScroll(); }, { passive: true });
+  if ('IntersectionObserver' in window && hero) {
+    new IntersectionObserver((entries) => {
+      heroInView = entries[0].isIntersecting;
+      if (heroInView) wakeLoop();
+    }, { rootMargin: '140px 0px 140px 0px' }).observe(hero);
+  }
+  measureSticky();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureSticky);
+  window.addEventListener('load', measureSticky);
   updateScroll();
+  wakeLoop();
 
   if ('IntersectionObserver' in window && floatingCta) {
     const regObserver = new IntersectionObserver((entries) => {
       registerVisible = entries[0].isIntersecting;
-      updateScroll();
+      targetY = readScroll();
+      wakeLoop();
     }, { threshold: 0.15 });
     const registerSection = $('#register');
     if (registerSection) regObserver.observe(registerSection);
@@ -344,7 +514,7 @@
     revealEls.forEach((el) => {
       if (el.dataset.delay) el.style.setProperty('--reveal-delay', el.dataset.delay + 'ms');
     });
-    const revealObserver = new IntersectionObserver((entries, obs) => {
+    revealObserver = new IntersectionObserver((entries, obs) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible');
@@ -507,11 +677,14 @@
         }
         return;
       }
+      if (typeof data.registrations === 'number') registeredTotal = data.registrations;
+      else registeredTotal += 1;
       updateCapacityDisplay(typeof data.remaining === 'number' ? data.remaining : capacityRemaining - 1);
       showSuccess(data);
     } catch (_) {
       // Static-file fallback: still confirm the visitor & keep their data locally
       const localRecord = saveLocally(payload);
+      registeredTotal += 1;
       updateCapacityDisplay(capacityRemaining - 1);
       showSuccess(localRecord);
     } finally {

@@ -11,11 +11,21 @@
   <link rel="preload" as="image" href="/assets/img/hero-bg.webp" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Dana-ExtraBold.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Dana-Regular.woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/styles.css?v=7">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=8">
 </head>
 <body>
   <!-- Scroll progress -->
   <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
+
+  <!-- Sticky capacity bar: slides in once the hero number scrolls past -->
+  <div class="sticky-capacity" id="sticky-capacity" aria-hidden="true">
+    <span class="sticky-capacity-num" id="sticky-capacity-num" dir="ltr">100</span>
+    <span class="sticky-capacity-mid">
+      <strong id="sticky-capacity-label" data-setting="capacityLabel">ظرفیت باقیمانده</strong>
+      <small id="sticky-registered-text">۰ نفر ثبت‌نام کرده‌اند</small>
+    </span>
+    <span class="sticky-capacity-track" aria-hidden="true"><span id="sticky-capacity-fill"></span></span>
+  </div>
 
   <!-- Ambient desktop glow -->
   <div class="ambient" aria-hidden="true"></div>
@@ -71,6 +81,7 @@
 
         <p class="hero-capacity hero-anim" style="--delay:.86s" data-setting="capacityLabel">ظرفیت باقیمانده</p>
         <div class="capacity-meter hero-anim" style="--delay:.92s" aria-hidden="true"><span id="capacity-meter-fill"></span></div>
+        <p class="hero-registered hero-anim" style="--delay:.98s" id="registered-count">۰ نفر ثبت‌نام کرده‌اند</p>
       </div>
 
       <a class="scroll-cue hero-anim" style="--delay:1.12s" href="#about" aria-label="درباره دوره، اسکرول کنید">
@@ -89,11 +100,11 @@
         <div class="gold-rule reveal" aria-hidden="true"></div>
 
         <div class="section-inner">
-          <p class="eyebrow reveal">درباره دوره</p>
+          <p class="eyebrow reveal" data-setting="aboutEyebrow">درباره دوره</p>
           <h2 class="section-title reveal"><span data-setting="aboutTitle">کد ۵ شیر های بیلیونر</span></h2>
           <p class="lead reveal" data-setting="aboutLead">تجربه‌ای آموزشی متمرکز بر ذهنیت، استراتژی و اقدام؛ طراحی‌شده برای کسانی که می‌خواهند با چارچوبی روشن، از ایده تا نتیجه پیش بروند و مسیر رشد خود را با آگاهی بیشتر بسازند.</p>
 
-          <div class="feature-grid">
+          <div class="feature-grid" id="about-boxes">
             <article class="feature-card reveal" data-delay="0">
               <span class="feature-num">۰۱</span>
               <h3>۵ کد بنیادین</h3>
@@ -113,14 +124,14 @@
             </article>
           </div>
 
-          <div class="quote reveal">
+          <div class="quote reveal" id="about-quote">
             <span class="quote-mark" aria-hidden="true">“</span>
-            <p>هر مسیر بزرگی، با یک تصمیم درست آغاز می‌شود.</p>
+            <p data-setting="aboutQuote">هر مسیر بزرگی، با یک تصمیم درست آغاز می‌شود.</p>
           </div>
 
-          <div class="audience">
-            <h3 class="audience-title reveal">این دوره برای شماست اگر…</h3>
-            <ul class="audience-list">
+          <div class="audience" id="about-audience">
+            <h3 class="audience-title reveal" data-setting="aboutAudienceTitle">این دوره برای شماست اگر…</h3>
+            <ul class="audience-list" id="about-audience-list">
               <li class="reveal" data-delay="0">به دنبال ساختار و نظم در مسیر پیشرفت خود هستید</li>
               <li class="reveal" data-delay="80">می‌خواهید از پراکندگی به اقدامی مشخص و پیوسته برسید</li>
               <li class="reveal" data-delay="160">آماده‌اید یک تجربهٔ متمرکز و پرانرژی را آغاز کنید</li>
@@ -263,6 +274,6 @@
     </svg>
   </a>
 
-  <script src="/assets/js/main.js?v=7" defer></script>
+  <script src="/assets/js/main.js?v=8" defer></script>
 </body>
 </html>
