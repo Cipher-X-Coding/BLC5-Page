@@ -198,7 +198,7 @@ const getSettings = () => {
   }
 };
 
-const cleanStr = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+const cleanStr = (v, max) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim().slice(0, max);
 
 const sanitizeSettings = (input) => {
   const cur = getSettings();
@@ -231,7 +231,7 @@ const sanitizeSettings = (input) => {
       .filter((b) => b.title || b.text);
   }
   if (Array.isArray(input.aboutAudienceItems)) {
-    out.aboutAudienceItems = input.aboutAudienceItems.slice(0, 6)
+    out.aboutAudienceItems = input.aboutAudienceItems.slice(0, 7)
       .map((s) => cleanStr(typeof s === 'string' ? s : '', 200))
       .filter(Boolean);
   }

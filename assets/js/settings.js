@@ -109,6 +109,7 @@
       textField.appendChild(makeEl('label', null, 'متن باکس'));
       const textInput = document.createElement('textarea');
       textInput.maxLength = 300;
+      textInput.rows = 3;
       textInput.value = box.text || '';
       textInput.addEventListener('input', () => { box.text = textInput.value; });
       textField.appendChild(textInput);
@@ -158,8 +159,8 @@
   });
 
   document.getElementById('add-audience-item').addEventListener('click', () => {
-    if (audienceItems.length >= 6) {
-      A.notify('حداکثر ۶ مورد می‌توانید داشته باشید', 'error');
+    if (audienceItems.length >= 7) {
+      A.notify('حداکثر ۷ مورد می‌توانید داشته باشید', 'error');
       return;
     }
     audienceItems.push('');
