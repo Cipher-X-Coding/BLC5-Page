@@ -12,7 +12,7 @@
   const TEXT_FIELDS = [
     'titleLine1', 'titleLine2', 'titleEn', 'capacityLabel', 'rotateSeconds',
     'aboutTitle', 'aboutLead', 'aboutEyebrow', 'aboutQuote', 'aboutAudienceTitle',
-    'registerTitle', 'registerLead',
+    'registerTitle', 'registerLead', 'interviewNote',
     'capacity', 'closedMessage', 'webhookUrl',
   ];
 

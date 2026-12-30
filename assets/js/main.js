@@ -118,6 +118,7 @@
 
     const syncValue = (value) => {
       picker.setAttribute('aria-label', `ظرفیت باقیمانده: ${toFaDigits(value)}`);
+      picker.classList.toggle('is-leading-blank', value < 100);
       if (meterFill) {
         meterFill.style.width = (totalCapacity > 0
           ? (clamp(value, 0, totalCapacity) / totalCapacity) * 100
@@ -202,9 +203,9 @@
       capacityRemaining = clamp(value, 0, totalCapacity);
       const digits = digitsOf(capacityRemaining);
       wheels.forEach((w, ci) => {
-        const targetPos = 41 + digits[ci];
+        const targetPos = 40 + digits[ci];
         if (reducedMotion) {
-          w.pos = 21 + digits[ci];
+          w.pos = 20 + digits[ci];
           renderWheel(w);
         } else {
           window.setTimeout(() => {
@@ -326,6 +327,10 @@
         if (typeof val === 'string' && val) el.textContent = val;
       });
       renderAbout(s);
+      const interviewNote = $('[data-setting="interviewNote"]');
+      if (interviewNote && typeof s.interviewNote === 'string') {
+        interviewNote.hidden = !s.interviewNote.trim();
+      }
       if (Number.isFinite(Number(s.capacity))) totalCapacity = Math.max(1, Number(s.capacity));
       formEnabled = s.formEnabled !== false;
       if (typeof s.closedMessage === 'string' && s.closedMessage) closedMessage = s.closedMessage;
@@ -380,7 +385,8 @@
   /* ── Scroll effects: buttery hero zoom, sticky capacity bar, progress ────
      The zoom is driven by a frame loop that reads the real scroll position
      every animation frame and eases a virtual position toward it with
-     time-based exponential smoothing (~115ms glide). Native touch scrolling
+     time-based exponential smoothing (~300ms glide, gentler zoom range).
+     Native touch scrolling
      delivers scroll events in bursts — reading scrollY per-frame plus easing
      makes the image glide on its own instead of stepping with the finger.
      Only ONE layer (the bg image) is transformed; moving the container too
@@ -419,7 +425,7 @@
 
   const applyScroll = (y) => {
     const max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-    const pct = (Math.min(y / max, 1) * 100).toFixed(2) + '%';
+    const pct = (Math.min(targetY / max, 1) * 100).toFixed(2) + '%';
     if (progressBar && pct !== lastProgress) {
       progressBar.style.width = pct;
       lastProgress = pct;
@@ -429,8 +435,8 @@
       const heroH = Math.max(hero.offsetHeight, 1);
       if (y < heroH + 60) {
         const p = clamp(y / heroH, 0, 1);
-        const scale = 1.03 + p * 0.11;
-        const transform = `translate3d(0, ${(-p * 14).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        const scale = 1.03 + p * 0.07;
+        const transform = `translate3d(0, ${(-p * 8).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
         if (transform !== lastHeroTransform) {
           heroBg.style.transform = transform;
           lastHeroTransform = transform;
@@ -460,7 +466,7 @@
     targetY = readScroll();
     const diff = targetY - smoothY;
     if (Math.abs(diff) < 0.08) smoothY = targetY;
-    else smoothY += diff * (1 - Math.exp(-dt / 115));
+    else smoothY += diff * (1 - Math.exp(-dt / 300));
     applyScroll(smoothY);
     const settling = Math.abs(targetY - smoothY) >= 0.08;
     if (settling || heroInView) rafId = requestAnimationFrame(smoothLoop);

@@ -49,6 +49,7 @@ const DEFAULT_SETTINGS = {
   ],
   registerTitle: 'جایگاه خودتان را رزرو کنید',
   registerLead: 'اطلاعات زیر را تکمیل کنید تا در نخستین فرصت جزئیات دوره با شما به اشتراک گذاشته شود.',
+  interviewNote: 'پیش‌ثبت‌نام این دوره برای مصاحبه است؛ پس از ثبت اطلاعات، برای هماهنگی زمان مصاحبه با شما تماس گرفته می‌شود.',
   formEnabled: true,
   closedMessage: 'پیش ثبت نام در حال حاضر بسته است. به زودی با ما همراه باشید.',
   rotateSeconds: 4.4,
@@ -162,7 +163,7 @@ const sanitizeSettings = (input) => {
   const textKeys = {
     titleLine1: 80, titleLine2: 100, titleEn: 120, capacityLabel: 60,
     aboutTitle: 100, aboutLead: 600, aboutEyebrow: 60, aboutQuote: 300,
-    aboutAudienceTitle: 100, registerTitle: 100, registerLead: 400,
+    aboutAudienceTitle: 100, registerTitle: 100, registerLead: 400, interviewNote: 300,
     closedMessage: 300,
   };
   for (const [k, max] of Object.entries(textKeys)) {
