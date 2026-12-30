@@ -497,7 +497,7 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden;
   transition: opacity .35s var(--ease-out);
 }
-.picker.is-leading-blank .picker-col:first-child { opacity: 0; }
+.picker { transition: width .5s var(--ease-out); }
 .picker-col + .picker-col::before {
   content: '';
   position: absolute;
