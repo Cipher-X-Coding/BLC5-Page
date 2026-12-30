@@ -103,7 +103,7 @@
         <div class="card-head">
           <div>
             <h2 class="card-title">باکس‌ها و متن‌های بخش «درباره دوره»</h2>
-            <p class="card-desc">متن، ترتیب و نمایش باکس‌های بخش درباره دوره و فهرست «این دوره برای شماست اگر…» را از اینجا تنظیم کنید. حداکثر ۸ باکس و ۷ مورد.</p>
+            <p class="card-desc">متن، ترتیب و نمایش باکس‌های بخش درباره دوره و دو فهرست بخش درباره دوره را از اینجا تنظیم کنید. حداکثر ۸ باکس و برای هر فهرست ۷ مورد.</p>
           </div>
         </div>
         <div class="form-grid">
@@ -114,6 +114,11 @@
           <div class="field">
             <label for="aboutAudienceTitle">عنوان فهرست «این دوره برای شماست اگر…»</label>
             <input id="aboutAudienceTitle" name="aboutAudienceTitle" type="text" maxlength="100">
+          </div>
+          <div class="field">
+            <label for="aboutAudience2Title">عنوان فهرست دوم</label>
+            <input id="aboutAudience2Title" name="aboutAudience2Title" type="text" maxlength="100">
+            <span class="hint">خالی بگذارید تا فهرست دوم در سایت نمایش داده نشود.</span>
           </div>
           <div class="field full">
             <label for="aboutQuote">جملهٔ نقل‌قول</label>
@@ -132,6 +137,12 @@
         <div class="about-editor-list" id="audience-items-editor"></div>
         <div class="editor-add-row">
           <button class="btn btn--sm" id="add-audience-item" type="button">+ افزودن مورد جدید</button>
+        </div>
+
+        <h3 class="editor-subtitle">موارد فهرست دوم</h3>
+        <div class="about-editor-list" id="audience2-items-editor"></div>
+        <div class="editor-add-row">
+          <button class="btn btn--sm" id="add-audience2-item" type="button">+ افزودن مورد جدید</button>
         </div>
       </section>
 
@@ -270,6 +281,6 @@
   </div>
 
   <script src="/assets/js/panel-common.js?v=2"></script>
-  <script src="/assets/js/settings.js?v=7"></script>
+  <script src="/assets/js/settings.js?v=8"></script>
 </body>
 </html>

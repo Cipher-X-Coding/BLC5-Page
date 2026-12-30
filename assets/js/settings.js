@@ -9,9 +9,10 @@
   const dirtyBadge = document.getElementById('dirty-badge');
   const boxesHost = document.getElementById('about-boxes-editor');
   const itemsHost = document.getElementById('audience-items-editor');
+  const items2Host = document.getElementById('audience2-items-editor');
   const TEXT_FIELDS = [
     'titleLine1', 'titleLine2', 'titleEn', 'capacityLabel', 'rotateSeconds',
-    'aboutTitle', 'aboutLead', 'aboutEyebrow', 'aboutQuote', 'aboutAudienceTitle',
+    'aboutTitle', 'aboutLead', 'aboutEyebrow', 'aboutQuote', 'aboutAudienceTitle', 'aboutAudience2Title',
     'registerTitle', 'registerLead', 'interviewNote',
     'capacity', 'fakeRegistrations', 'theme', 'closedMessage', 'webhookUrl',
     'telegramBotToken', 'telegramBotUsername', 'telegramWelcome', 'telegramSiteUrl',
@@ -32,6 +33,7 @@
 
   let aboutBoxes = DEFAULT_BOXES.map((b) => ({ ...b }));
   let audienceItems = [...DEFAULT_ITEMS];
+  let audience2Items = [];
 
   const markDirty = () => dirtyBadge.classList.add('show');
 
@@ -120,9 +122,10 @@
     });
   };
 
-  const renderItems = () => {
-    itemsHost.textContent = '';
-    audienceItems.forEach((itemText, i) => {
+  const renderItemsInto = (host, getItems) => {
+    const items = getItems();
+    host.textContent = '';
+    items.forEach((itemText, i) => {
       const row = makeEl('div', 'about-editor-row');
       const field = makeEl('div', 'field');
       field.style.flex = '1';
@@ -131,20 +134,22 @@
       input.maxLength = 200;
       input.value = itemText;
       input.setAttribute('aria-label', `مورد ${toFaDigits(i + 1)}`);
-      input.addEventListener('input', () => { audienceItems[i] = input.value; });
+      input.addEventListener('input', () => { getItems()[i] = input.value; });
       field.appendChild(input);
       row.append(
         field,
         makeMoveButtons(
-          (step) => { swap(audienceItems, i, step); renderItems(); markDirty(); },
-          () => { audienceItems.splice(i, 1); renderItems(); markDirty(); },
+          (step) => { swap(getItems(), i, step); renderItemsInto(host, getItems); markDirty(); },
+          () => { getItems().splice(i, 1); renderItemsInto(host, getItems); markDirty(); },
           i === 0,
-          i === audienceItems.length - 1,
+          i === items.length - 1,
         ),
       );
-      itemsHost.appendChild(row);
+      host.appendChild(row);
     });
   };
+  const renderItems = () => renderItemsInto(itemsHost, () => audienceItems);
+  const renderItems2 = () => renderItemsInto(items2Host, () => audience2Items);
 
   document.getElementById('add-about-box').addEventListener('click', () => {
     if (aboutBoxes.length >= 8) {
@@ -158,18 +163,22 @@
     if (last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
-  document.getElementById('add-audience-item').addEventListener('click', () => {
-    if (audienceItems.length >= 7) {
-      A.notify('حداکثر ۷ مورد می‌توانید داشته باشید', 'error');
-      return;
-    }
-    audienceItems.push('');
-    renderItems();
-    markDirty();
-    const last = itemsHost.lastElementChild;
-    const input = last && last.querySelector('input');
-    if (input) input.focus();
-  });
+  const bindAddItem = (btnId, host, getItems, rerender) => {
+    document.getElementById(btnId).addEventListener('click', () => {
+      if (getItems().length >= 7) {
+        A.notify('حداکثر ۷ مورد می‌توانید داشته باشید', 'error');
+        return;
+      }
+      getItems().push('');
+      rerender();
+      markDirty();
+      const last = host.lastElementChild;
+      const input = last && last.querySelector('input');
+      if (input) input.focus();
+    });
+  };
+  bindAddItem('add-audience-item', itemsHost, () => audienceItems, renderItems);
+  bindAddItem('add-audience2-item', items2Host, () => audience2Items, renderItems2);
 
   const fill = (s) => {
     TEXT_FIELDS.forEach((k) => {
@@ -188,8 +197,12 @@
     audienceItems = Array.isArray(s.aboutAudienceItems) && s.aboutAudienceItems.length
       ? s.aboutAudienceItems.map((t) => String(t || ''))
       : [...DEFAULT_ITEMS];
+    audience2Items = Array.isArray(s.aboutAudience2Items)
+      ? s.aboutAudience2Items.map((t) => String(t || ''))
+      : [];
     renderBoxes();
     renderItems();
+    renderItems2();
     dirtyBadge.classList.remove('show');
   };
 
@@ -204,6 +217,7 @@
       enabled: b.enabled !== false,
     }));
     payload.aboutAudienceItems = [...audienceItems];
+    payload.aboutAudience2Items = [...audience2Items];
     return payload;
   };
 
