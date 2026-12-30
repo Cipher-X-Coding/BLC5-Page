@@ -82,7 +82,7 @@ window.BLC5Admin = (() => {
         <h2>ورود به پنل مدیریت</h2>
         <p>این پنل با کد دسترسی محافظت می‌شود. کد را وارد کنید تا ادامه دهید.</p>
         <form id="gate-form">
-          <input id="gate-token" type="password" placeholder="کد دسترسی ADMIN_TOKEN" autocomplete="current-password" required>
+          <input id="gate-token" type="password" placeholder="رمز پنل مدیریت" autocomplete="current-password" required>
           <button class="btn btn--gold" type="submit">ورود</button>
         </form>
         <small id="gate-error"></small>
@@ -94,9 +94,16 @@ window.BLC5Admin = (() => {
       const value = gate.querySelector('#gate-token').value.trim();
       if (!value) return;
       setToken(value);
-      api('/api/auth-status').then(() => location.reload()).catch(() => {
+      api('/api/auth-status').then((auth) => {
+        if (auth.protected && !auth.authorized) {
+          setToken('');
+          gate.querySelector('#gate-error').textContent = 'رمز معتبر نیست؛ دوباره تلاش کنید';
+          return;
+        }
+        location.reload();
+      }).catch(() => {
         setToken('');
-        gate.querySelector('#gate-error').textContent = 'کد دسترسی معتبر نیست';
+        gate.querySelector('#gate-error').textContent = 'رمز معتبر نیست؛ دوباره تلاش کنید';
       });
     });
   }

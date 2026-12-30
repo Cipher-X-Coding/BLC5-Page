@@ -94,9 +94,55 @@ const readBody = (req) => new Promise((resolve, reject) => {
   req.on('error', reject);
 });
 
-const isAdmin = (req) => !ADMIN_TOKEN
-  || req.headers['x-admin-token'] === ADMIN_TOKEN
-  || req.headers.authorization === `Bearer ${ADMIN_TOKEN}`;
+/* Constant-time token check + temporary lockout after repeated failures,
+   so a fixed panel password cannot be brute-forced on a public IP. */
+const tokenEquals = (supplied) => {
+  if (typeof supplied !== 'string' || !supplied) return false;
+  const a = Buffer.from(supplied);
+  const b = Buffer.from(ADMIN_TOKEN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
+const AUTH_MAX_FAILURES = 10;
+const AUTH_LOCK_MS = 60 * 1000;
+const authAttempts = new Map(); // ip -> { count, until }
+
+const clientIp = (req) => {
+  const forwarded = String(req.headers['x-forwarded-for'] || '');
+  const parts = forwarded.split(',').map((s) => s.trim()).filter(Boolean);
+  if (parts.length) return parts[parts.length - 1]; // last hop = appended by our nginx
+  return req.socket?.remoteAddress || 'unknown';
+};
+
+const isAdmin = (req) => {
+  if (!ADMIN_TOKEN) return true;
+  const ip = clientIp(req);
+  const now = Date.now();
+  const record = authAttempts.get(ip);
+  if (record && record.until > now) return false; // locked out
+
+  const supplied = req.headers['x-admin-token']
+    || (String(req.headers.authorization || '').startsWith('Bearer ')
+      ? String(req.headers.authorization).slice(7)
+      : '');
+  if (tokenEquals(supplied)) {
+    authAttempts.delete(ip);
+    return true;
+  }
+
+  const count = (record && now - record.started < AUTH_LOCK_MS ? record.count : 0) + 1;
+  authAttempts.set(ip, {
+    count,
+    started: record && now - record.started < AUTH_LOCK_MS ? record.started : now,
+    until: count >= AUTH_MAX_FAILURES ? now + AUTH_LOCK_MS : 0,
+  });
+  if (authAttempts.size > 1000) { // occasional prune of expired entries
+    for (const [key, value] of authAttempts) {
+      if (!value.until || value.until <= now) authAttempts.delete(key);
+    }
+  }
+  return false;
+};
 
 /* ── Settings store ─────────────────────────────────────────────────────── */
 const getSettings = () => {
