@@ -51,6 +51,8 @@ const DEFAULT_SETTINGS = {
     'می‌خواهید از پراکندگی به اقدامی مشخص و پیوسته برسید',
     'آماده‌اید یک تجربهٔ متمرکز و پرانرژی را آغاز کنید',
   ],
+  aboutAudience2Title: '',
+  aboutAudience2Items: [],
   registerTitle: 'جایگاه خودتان را رزرو کنید',
   registerLead: 'اطلاعات زیر را تکمیل کنید تا در نخستین فرصت جزئیات دوره با شما به اشتراک گذاشته شود.',
   interviewNote: 'پیش‌ثبت‌نام این دوره برای مصاحبه است؛ پس از ثبت اطلاعات، برای هماهنگی زمان مصاحبه با شما تماس گرفته می‌شود.',
@@ -232,6 +234,12 @@ const sanitizeSettings = (input) => {
   }
   if (Array.isArray(input.aboutAudienceItems)) {
     out.aboutAudienceItems = input.aboutAudienceItems.slice(0, 7)
+      .map((s) => cleanStr(typeof s === 'string' ? s : '', 200))
+      .filter(Boolean);
+  }
+  if (input.aboutAudience2Title !== undefined) out.aboutAudience2Title = cleanStr(input.aboutAudience2Title, 100);
+  if (Array.isArray(input.aboutAudience2Items)) {
+    out.aboutAudience2Items = input.aboutAudience2Items.slice(0, 7)
       .map((s) => cleanStr(typeof s === 'string' ? s : '', 200))
       .filter(Boolean);
   }

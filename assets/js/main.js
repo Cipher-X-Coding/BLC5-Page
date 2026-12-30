@@ -289,22 +289,18 @@
       });
     };
 
-    const renderAbout = (s) => {
-      renderAboutBoxes(s.aboutBoxes);
-
-      const quote = $('#about-quote');
-      if (quote && typeof s.aboutQuote === 'string') quote.hidden = !s.aboutQuote.trim();
-
-      const audTitle = $('.audience-title');
-      if (audTitle && typeof s.aboutAudienceTitle === 'string') {
-        audTitle.textContent = s.aboutAudienceTitle;
-        audTitle.hidden = !s.aboutAudienceTitle.trim();
+    const renderListBlock = (root, titleKey, itemsKey, s) => {
+      if (!root) return;
+      const titleEl = root.querySelector('.audience-title');
+      const titleVal = s[titleKey];
+      if (titleEl && typeof titleVal === 'string') {
+        titleEl.textContent = titleVal;
+        titleEl.hidden = !titleVal.trim();
       }
-
-      const items = Array.isArray(s.aboutAudienceItems)
-        ? s.aboutAudienceItems.filter((t) => typeof t === 'string' && t.trim())
+      const items = Array.isArray(s[itemsKey])
+        ? s[itemsKey].filter((t) => typeof t === 'string' && t.trim())
         : null;
-      const list = $('#about-audience-list');
+      const list = root.querySelector('.audience-list');
       if (list && items) {
         list.textContent = '';
         items.forEach((item, i) => {
@@ -314,11 +310,20 @@
           observeReveal(li, i * 80);
         });
       }
-      const audience = $('#about-audience');
-      if (audience && items) {
-        const hasTitle = typeof s.aboutAudienceTitle === 'string' && s.aboutAudienceTitle.trim();
-        audience.hidden = items.length === 0 && !hasTitle;
+      if (items) {
+        const hasTitle = typeof titleVal === 'string' && titleVal.trim();
+        root.hidden = items.length === 0 && !hasTitle;
       }
+    };
+
+    const renderAbout = (s) => {
+      renderAboutBoxes(s.aboutBoxes);
+
+      const quote = $('#about-quote');
+      if (quote && typeof s.aboutQuote === 'string') quote.hidden = !s.aboutQuote.trim();
+
+      renderListBlock($('#about-audience'), 'aboutAudienceTitle', 'aboutAudienceItems', s);
+      renderListBlock($('#about-audience-2'), 'aboutAudience2Title', 'aboutAudience2Items', s);
 
       const eyebrow = $('[data-setting="aboutEyebrow"]');
       if (eyebrow && typeof s.aboutEyebrow === 'string') eyebrow.hidden = !s.aboutEyebrow.trim();
