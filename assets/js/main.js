@@ -326,6 +326,9 @@
 
     const applySettings = (s) => {
       if (!s) return;
+      if (s.theme === 'light' || s.theme === 'dark') {
+        document.documentElement.dataset.theme = s.theme;
+      }
       $$('[data-setting]').forEach((el) => {
         const val = s[el.dataset.setting];
         if (typeof val === 'string' && val) el.textContent = val;
@@ -562,8 +565,8 @@
   const fields = {
     fullname: $('#fullname'),
     phone: $('#phone'),
-    email: $('#email'),
     city: $('#city'),
+    workField: $('#workField'),
     source: $('#source'),
     consent: $('#consent'),
   };
@@ -593,8 +596,8 @@
         if (!/^09\d{9}$/.test(digits)) return 'شماره موبایل معتبر نیست (مثال: ۰۹۱۲ ۳۴۵ ۶۷۸۹)';
         return '';
       }
-      case 'email':
-        if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return 'فرمت ایمیل معتبر نیست';
+      case 'workField':
+        if (value.length > 60) return 'حوزه کاری خیلی طولانی است';
         return '';
       case 'city':
         if (value.length > 60) return 'نام شهر خیلی طولانی است';
@@ -692,8 +695,8 @@
     const payload = {
       fullname: fields.fullname.value.trim(),
       phone: normalizePhone(fields.phone.value),
-      email: fields.email.value.trim(),
       city: fields.city.value.trim(),
+      workField: fields.workField.value.trim(),
       source: fields.source.value,
       consent: fields.consent.checked,
     };

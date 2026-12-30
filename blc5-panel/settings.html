@@ -67,6 +67,13 @@
             <label for="rotateSeconds">فاصلهٔ جابه‌جایی عنوان <span class="hint">(ثانیه، ۲ تا ۲۰)</span></label>
             <input id="rotateSeconds" name="rotateSeconds" type="number" min="2" max="20" step="0.2">
           </div>
+          <div class="field">
+            <label for="theme">تم صفحه اصلی</label>
+            <select id="theme" name="theme">
+              <option value="dark">تیره</option>
+              <option value="light">روشن</option>
+            </select>
+          </div>
           <div class="field full">
             <label for="aboutTitle">عنوان بخش «درباره دوره»</label>
             <input id="aboutTitle" name="aboutTitle" type="text" maxlength="100">
@@ -140,7 +147,16 @@
           <div class="field">
             <label for="capacity">ظرفیت کل دوره</label>
             <input id="capacity" name="capacity" type="number" min="1" max="10000" dir="ltr">
-            <span class="hint">پیش‌فرض: ۱۰۰</span>
+            <span class="hint">پیش‌فرض: ۴۹</span>
+          </div>
+          <div class="field">
+            <label for="fakeRegistrations">تعداد ثبت‌نام فیک (نمایشی)</label>
+            <input id="fakeRegistrations" name="fakeRegistrations" type="number" min="0" max="10000" dir="ltr">
+            <span class="hint">از ظرفیت کم می‌شوند ولی در پنل ثبت‌نامی‌ها نمایش داده نمی‌شوند.</span>
+            <div class="btn-group">
+              <button type="button" class="btn btn--sm" id="fake-plus">+ ثبت‌نام فیک</button>
+              <button type="button" class="btn btn--sm btn--danger" id="fake-minus">− حذف فیک</button>
+            </div>
           </div>
           <div class="field full">
             <div class="switch-row">
@@ -254,6 +270,6 @@
   </div>
 
   <script src="/assets/js/panel-common.js?v=1"></script>
-  <script src="/assets/js/settings.js?v=4"></script>
+  <script src="/assets/js/settings.js?v=5"></script>
 </body>
 </html>

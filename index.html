@@ -11,7 +11,8 @@
   <link rel="preload" as="image" href="/assets/img/hero-bg.webp" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Dana-ExtraBold.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Dana-Regular.woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/styles.css?v=12">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=13">
+  <script>(function(){var t='__BLC5VAL_THEME__';if(t==='light')document.documentElement.dataset.theme='light';})();</script>
 </head>
 <body>
   <!-- Scroll progress -->
@@ -51,7 +52,7 @@
       <!-- Brand bar (matches the reference: logo left, emblem right) -->
       <div class="hero-brand hero-anim" style="--delay:.12s" dir="ltr">
         <img class="brand-wordmark" src="/assets/img/blc5-wordmark.webp" alt="BLC5" width="66" height="20">
-        <img class="brand-emblem" src="/assets/img/blc5-emblem.webp" alt="" width="34" height="32">
+        <img class="brand-emblem" src="/assets/img/blc5-emblem.webp" alt="" width="34" height="42">
       </div>
 
       <div class="hero-content">
@@ -145,7 +146,7 @@
       <section class="section register" id="register">
         <div class="register-glow" aria-hidden="true"></div>
         <div class="section-inner">
-          <img class="register-emblem reveal" src="/assets/img/blc5-emblem.webp" alt="" width="42" height="40" loading="lazy">
+          <img class="register-emblem reveal" src="/assets/img/blc5-emblem.webp" alt="" width="42" height="52" loading="lazy">
           <p class="eyebrow reveal">BLC5 · پیش ثبت نام</p>
           <h2 class="section-title reveal"><span data-setting="registerTitle">جایگاه خودتان را رزرو کنید</span></h2>
           <p class="lead reveal" data-setting="registerLead">اطلاعات زیر را تکمیل کنید تا در نخستین فرصت جزئیات دوره با شما به اشتراک گذاشته شود.</p>
@@ -177,17 +178,17 @@
 
             <div class="field-row">
               <div class="field">
-                <label for="email">ایمیل <span class="optional">(اختیاری)</span></label>
-                <input id="email" name="email" type="email" autocomplete="email"
-                       placeholder="name@example.com" maxlength="120" dir="ltr">
-                <small class="error-msg" data-error-for="email"></small>
-              </div>
-
-              <div class="field">
                 <label for="city">شهر <span class="optional">(اختیاری)</span></label>
                 <input id="city" name="city" type="text" autocomplete="address-level2"
                        placeholder="مثال: تهران" maxlength="60">
                 <small class="error-msg" data-error-for="city"></small>
+              </div>
+
+              <div class="field">
+                <label for="workField">حوزه کاری <span class="optional">(اختیاری)</span></label>
+                <input id="workField" name="workField" type="text" autocomplete="organization-title"
+                       placeholder="مثال: فروش و بازاریابی" maxlength="60">
+                <small class="error-msg" data-error-for="workField"></small>
               </div>
             </div>
 
@@ -268,8 +269,8 @@
     <!-- ═══════════════════════ FOOTER ═══════════════════════ -->
     <footer class="footer">
       <div class="footer-brand" dir="ltr">
-        <img src="/assets/img/blc5-wordmark.webp" alt="BLC5" width="58" height="18" loading="lazy">
-        <img src="/assets/img/blc5-emblem.webp" alt="" width="26" height="25" loading="lazy">
+        <img src="/assets/img/blc5-wordmark.webp" alt="BLC5" width="58" height="17" loading="lazy">
+        <img src="/assets/img/blc5-emblem.webp" alt="" width="26" height="32" loading="lazy">
       </div>
       <p>کد ۵ شیر های بیلیونر</p>
       <small>© ۲۰۲۶ BLC5 — تمامی حقوق محفوظ است</small>
@@ -284,6 +285,6 @@
     </svg>
   </a>
 
-  <script src="/assets/js/main.js?v=12" defer></script>
+  <script src="/assets/js/main.js?v=13" defer></script>
 </body>
 </html>

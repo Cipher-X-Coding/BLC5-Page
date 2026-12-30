@@ -13,7 +13,7 @@
     'titleLine1', 'titleLine2', 'titleEn', 'capacityLabel', 'rotateSeconds',
     'aboutTitle', 'aboutLead', 'aboutEyebrow', 'aboutQuote', 'aboutAudienceTitle',
     'registerTitle', 'registerLead', 'interviewNote',
-    'capacity', 'closedMessage', 'webhookUrl',
+    'capacity', 'fakeRegistrations', 'theme', 'closedMessage', 'webhookUrl',
     'telegramBotToken', 'telegramBotUsername', 'telegramWelcome', 'telegramSiteUrl',
   ];
 
@@ -225,6 +225,19 @@
       saveBtn.textContent = label;
     }
   });
+
+  /* ── Fake registrations quick +/- ──────────────────────────────────────── */
+  const fakeInput = document.getElementById('fakeRegistrations');
+  const bumpFake = (delta) => {
+    if (!fakeInput) return;
+    const next = Math.min(10000, Math.max(0, (Number(fakeInput.value) || 0) + delta));
+    fakeInput.value = String(next);
+    fakeInput.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const fakePlusBtn = document.getElementById('fake-plus');
+  const fakeMinusBtn = document.getElementById('fake-minus');
+  if (fakePlusBtn) fakePlusBtn.addEventListener('click', () => bumpFake(1));
+  if (fakeMinusBtn) fakeMinusBtn.addEventListener('click', () => bumpFake(-1));
 
   /* ── Telegram file uploads ─────────────────────────────────────────────── */
   const formatSize = (bytes) => {

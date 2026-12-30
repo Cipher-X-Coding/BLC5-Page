@@ -17,7 +17,7 @@
     try {
       const stats = await A.api('/api/stats');
       const today = records.filter((r) => (r.createdAt || '').slice(0, 10) === todayKey()).length;
-      $('stat-total').textContent = A.toFaDigits(stats.registrations);
+      $('stat-total').textContent = A.toFaDigits(stats.realRegistrations ?? stats.registrations);
       $('stat-total-sub').textContent = `از ${A.toFaDigits(stats.capacity)} جایگاه`;
       $('stat-remaining').textContent = A.toFaDigits(stats.remaining);
       $('stat-today').textContent = A.toFaDigits(today);
@@ -34,7 +34,7 @@
     return records.filter((r) => {
       if (source && r.source !== source) return false;
       if (!q) return true;
-      return [r.fullname, r.phone, r.code, r.city, r.email]
+      return [r.fullname, r.phone, r.code, r.city, r.workField]
         .some((v) => String(v || '').toLowerCase().includes(q));
     });
   };
@@ -57,8 +57,8 @@
         <td data-label="کد رزرو"><span class="code-chip">${A.escapeHtml(r.code)}</span></td>
         <td data-label="نام"><strong>${A.escapeHtml(r.fullname)}</strong></td>
         <td data-label="موبایل"><a class="phone-link" href="tel:${A.escapeHtml(r.phone)}">${A.escapeHtml(r.phone)}</a></td>
-        <td data-label="ایمیل">${r.email ? `<a class="phone-link" href="mailto:${A.escapeHtml(r.email)}">${A.escapeHtml(r.email)}</a>` : '<span class="muted">—</span>'}</td>
         <td data-label="شهر">${r.city ? A.escapeHtml(r.city) : '<span class="muted">—</span>'}</td>
+        <td data-label="حوزه کاری">${r.workField ? A.escapeHtml(r.workField) : '<span class="muted">—</span>'}</td>
         <td data-label="منبع"><span class="tag">${A.escapeHtml(source)}</span></td>
         <td data-label="تاریخ"><span class="muted">${A.persianDate(r.createdAt)}</span></td>
         <td data-label="عملیات"><button class="btn btn--danger btn--sm" type="button" data-delete="${A.escapeHtml(r.id)}">حذف</button></td>
