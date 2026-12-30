@@ -27,12 +27,87 @@ window.BLC5Admin = (() => {
     other: 'سایر',
   };
 
+  /* JALALI-UTILS-START */
+  // --- Jalali (Shamsi) calendar utilities ----------------------------------
+  // Gregorian -> Jalali uses the platform Persian calendar (Intl); the
+  // reverse direction is derived by iterating against Intl, so the two
+  // always stay in sync with the official calendar (leap years included).
+  const Jalali = (() => {
+    const MONTH_DAYS = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29];
+    const MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+    const WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+    const fmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
+      timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric',
+    });
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const faDigits = (s) => String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+    const serial = (y, m, d) => {
+      let s = y * 365 + d;
+      for (let i = 1; i < m; i += 1) s += MONTH_DAYS[i - 1];
+      return s;
+    };
+
+    const toParts = (input) => {
+      const d = input instanceof Date ? input : new Date(input);
+      if (Number.isNaN(d.getTime())) return null;
+      const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const parts = {};
+      fmt.formatToParts(utc).forEach((p) => {
+        if (p.type === 'year') parts.jy = parseInt(p.value.replace(/\D/g, ''), 10);
+        else if (p.type === 'month') parts.jm = parseInt(p.value.replace(/\D/g, ''), 10);
+        else if (p.type === 'day') parts.jd = parseInt(p.value.replace(/\D/g, ''), 10);
+      });
+      return parts;
+    };
+
+    const fromParts = (jy, jm, jd) => {
+      const g = new Date(jy + 621, 2, 21 + (serial(jy, jm, jd) - serial(jy, 1, 1)));
+      for (let k = 0; k < 8; k += 1) {
+        const p = toParts(g);
+        if (p.jy === jy && p.jm === jm && p.jd === jd) break;
+        let diff = serial(jy, jm, jd) - serial(p.jy, p.jm, p.jd);
+        // Serials collide across the year boundary in leap years
+        // (Esfand 30 vs next Farvardin 1): nudge by a day toward the target.
+        if (diff === 0) {
+          const ahead = p.jy > jy || (p.jy === jy && (p.jm > jm || (p.jm === jm && p.jd > jd)));
+          diff = ahead ? -1 : 1;
+        }
+        g.setDate(g.getDate() + diff);
+      }
+      g.setHours(0, 0, 0, 0);
+      return g;
+    };
+
+    const daysInMonth = (jy, jm) => {
+      if (jm !== 12) return MONTH_DAYS[jm - 1];
+      return Math.round((fromParts(jy + 1, 1, 1).getTime() - fromParts(jy, 12, 1).getTime()) / 86400000);
+    };
+
+    const todayParts = () => toParts(new Date());
+    const weekdayIndex = (date) => (date.getDay() + 1) % 7; // 0 = Saturday
+
+    const format = (input, withTime = true) => {
+      const d = input instanceof Date ? input : new Date(input);
+      if (Number.isNaN(d.getTime())) return '—';
+      const p = toParts(d);
+      const base = `${p.jy}/${pad2(p.jm)}/${pad2(p.jd)}`;
+      return faDigits(withTime ? `${base}  ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : base);
+    };
+
+    const toInputValue = (jy, jm, jd, hh, mm) => {
+      const g = fromParts(jy, jm, jd);
+      return `${g.getFullYear()}-${pad2(g.getMonth() + 1)}-${pad2(g.getDate())}T${pad2(hh)}:${pad2(mm)}`;
+    };
+
+    return { MONTHS, WEEKDAYS, toParts, fromParts, daysInMonth, todayParts, weekdayIndex, format, toInputValue };
+  })();
+  /* JALALI-UTILS-END */
+
   const persianDate = (iso) => {
     if (!iso) return '—';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '—';
-    const pad = (n) => String(n).padStart(2, '0');
-    return toFaDigits(`${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}  ${pad(d.getHours())}:${pad(d.getMinutes())}`);
+    return Jalali.format(d);
   };
 
   async function api(url, options = {}) {
@@ -127,5 +202,5 @@ window.BLC5Admin = (() => {
     }
   }
 
-  return { api, notify, ready, escapeHtml, toFaDigits, SOURCE_LABELS, persianDate, getToken, setToken };
+  return { api, notify, ready, escapeHtml, toFaDigits, SOURCE_LABELS, persianDate, Jalali, getToken, setToken };
 })();

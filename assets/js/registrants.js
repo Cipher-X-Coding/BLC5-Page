@@ -34,6 +34,126 @@
   const CAL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
   const dateChip = (iso, extraClass = '') => `<span class="date-chip${extraClass ? ' ' + extraClass : ''}">${CAL_ICON}${A.escapeHtml(A.persianDate(iso))}</span>`;
 
+  /* Jalali (Shamsi) date-time picker for the next follow-up field.
+     The popover is fixed-positioned so table overflow never clips it; the
+     hidden input keeps the Gregorian local ISO value the server expects. */
+  const J = A.Jalali;
+  const JAL_PLACEHOLDER = 'انتخاب تاریخ و ساعت';
+  const jalaliPickerMarkup = (currentIso) => {
+    const local = toLocalInput(currentIso);
+    const d = local ? new Date(local) : null;
+    const has = Boolean(d && !Number.isNaN(d.getTime()));
+    const now = new Date();
+    const hh = has ? d.getHours() : now.getHours();
+    const mm = has ? d.getMinutes() : now.getMinutes();
+    const options = (count, current) => Array.from({ length: count }, (_, n) =>
+      `<option value="${n}"${n === current ? ' selected' : ''}>${A.toFaDigits(String(n).padStart(2, '0'))}</option>`).join('');
+    return `<div class="jalali-picker" data-jal-picker>
+      <button type="button" class="jalali-trigger" data-jal-trigger aria-haspopup="dialog">
+        ${CAL_ICON}<span data-jal-label>${has ? A.escapeHtml(J.format(d)) : JAL_PLACEHOLDER}</span>
+      </button>
+      <input type="hidden" data-f="nextFollowAt" value="${A.escapeHtml(local)}">
+      <div class="jalali-pop" data-jal-pop hidden role="dialog" aria-label="انتخاب تاریخ و ساعت شمسی">
+        <div class="jalali-pop-head">
+          <button type="button" class="jalali-nav" data-jal-prev aria-label="ماه قبل">›</button>
+          <div class="jalali-pop-title" data-jal-title></div>
+          <button type="button" class="jalali-nav" data-jal-next aria-label="ماه بعد">‹</button>
+        </div>
+        <div class="jalali-week">${J.WEEKDAYS.map((w) => `<span>${w}</span>`).join('')}</div>
+        <div class="jalali-grid" data-jal-grid></div>
+        <div class="jalali-time">
+          <label>ساعت<select data-jal-hour>${options(24, hh)}</select></label>
+          <label>دقیقه<select data-jal-min>${options(60, mm)}</select></label>
+        </div>
+        <div class="jalali-pop-foot">
+          <button type="button" class="jalali-text-btn" data-jal-today>امروز</button>
+          <button type="button" class="jalali-text-btn jalali-clear-btn" data-jal-clear>بدون تاریخ</button>
+          <span class="jalali-spacer"></span>
+          <button type="button" class="btn btn--gold btn--sm" data-jal-apply>تأیید</button>
+        </div>
+      </div>
+    </div>`;
+  };
+
+  const initJalaliPicker = (picker) => {
+    const hidden = picker.querySelector('[data-f="nextFollowAt"]');
+    const d = hidden.value ? new Date(hidden.value) : null;
+    const has = Boolean(d && !Number.isNaN(d.getTime()));
+    const sel = has ? J.toParts(d) : null;
+    const anchor = sel || J.todayParts();
+    picker._jal = {
+      sel,
+      hh: Number(picker.querySelector('[data-jal-hour]').value),
+      mm: Number(picker.querySelector('[data-jal-min]').value),
+      vy: anchor.jy,
+      vm: anchor.jm,
+    };
+  };
+
+  const renderJalaliGrid = (picker) => {
+    const st = picker._jal;
+    picker.querySelector('[data-jal-title]').textContent = `${J.MONTHS[st.vm - 1]} ${A.toFaDigits(st.vy)}`;
+    const lead = J.weekdayIndex(J.fromParts(st.vy, st.vm, 1));
+    const dim = J.daysInMonth(st.vy, st.vm);
+    const today = J.todayParts();
+    let html = '';
+    for (let i = 0; i < lead; i += 1) html += '<span class="jalali-day jalali-day--blank"></span>';
+    for (let day = 1; day <= dim; day += 1) {
+      const isSel = st.sel && st.sel.jy === st.vy && st.sel.jm === st.vm && st.sel.jd === day;
+      const isToday = today.jy === st.vy && today.jm === st.vm && today.jd === day;
+      html += `<button type="button" class="jalali-day${isSel ? ' is-selected' : ''}${isToday ? ' is-today' : ''}" data-jal-day="${day}">${A.toFaDigits(day)}</button>`;
+    }
+    picker.querySelector('[data-jal-grid]').innerHTML = html;
+  };
+
+  const closeJalaliPops = (except) => {
+    document.querySelectorAll('[data-jal-pop]').forEach((pop) => {
+      if (pop !== except) pop.hidden = true;
+    });
+  };
+
+  const positionJalaliPop = (picker) => {
+    const pop = picker.querySelector('[data-jal-pop]');
+    const r = picker.querySelector('[data-jal-trigger]').getBoundingClientRect();
+    const pw = pop.offsetWidth;
+    const ph = pop.offsetHeight;
+    const left = Math.max(8, Math.min(r.right - pw, window.innerWidth - pw - 8));
+    let top = r.bottom + 8;
+    if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 8);
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  };
+
+  const openJalaliPop = (picker) => {
+    const pop = picker.querySelector('[data-jal-pop]');
+    const st = picker._jal;
+    if (st.sel) { st.vy = st.sel.jy; st.vm = st.sel.jm; }
+    renderJalaliGrid(picker);
+    closeJalaliPops(pop);
+    pop.hidden = false;
+    positionJalaliPop(picker);
+  };
+
+  const commitJalaliPicker = (picker) => {
+    const st = picker._jal;
+    const hidden = picker.querySelector('[data-f="nextFollowAt"]');
+    const label = picker.querySelector('[data-jal-label]');
+    if (st.sel) {
+      hidden.value = J.toInputValue(st.sel.jy, st.sel.jm, st.sel.jd, st.hh, st.mm);
+      label.textContent = J.format(new Date(hidden.value));
+    } else {
+      hidden.value = '';
+      label.textContent = JAL_PLACEHOLDER;
+    }
+  };
+
+  const onJalaliTimeChange = (picker) => {
+    const st = picker._jal;
+    st.hh = Number(picker.querySelector('[data-jal-hour]').value);
+    st.mm = Number(picker.querySelector('[data-jal-min]').value);
+    if (st.sel) commitJalaliPicker(picker);
+  };
+
   const todayKey = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -117,8 +237,8 @@
               <input type="text" data-f="expertName" list="expert-names" maxlength="60" value="${A.escapeHtml(r.expertName || '')}" placeholder="نام کارشناس">
             </div>
             <div class="field">
-              <label>تاریخ و ساعت پیگیری بعدی</label>
-              <input type="datetime-local" data-f="nextFollowAt" value="${toLocalInput(r.nextFollowAt)}">
+              <label>تاریخ و ساعت پیگیری بعدی (شمسی)</label>
+              ${jalaliPickerMarkup(r.nextFollowAt)}
             </div>
             <div class="field follow-note-field">
               <label>یادداشت کارشناس</label>
@@ -132,6 +252,8 @@
         </td>
       </tr>`;
     }).join('');
+
+    tbody.querySelectorAll('[data-jal-picker]').forEach(initJalaliPicker);
 
     const expertNames = [...new Set(records.map((r) => r.expertName).filter(Boolean))];
     const datalist = $('expert-names');
@@ -160,11 +282,84 @@
   $('more-btn').addEventListener('click', () => { visible += 50; renderRows(); });
   $('refresh-btn').addEventListener('click', load);
 
+  $('rows').addEventListener('change', (e) => {
+    if (!e.target.matches('[data-jal-hour],[data-jal-min]')) return;
+    const picker = e.target.closest('[data-jal-picker]');
+    if (picker) onJalaliTimeChange(picker);
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-jal-picker]')) closeJalaliPops(null);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeJalaliPops(null);
+  });
+  window.addEventListener('resize', () => closeJalaliPops(null));
+  window.addEventListener('scroll', () => closeJalaliPops(null), { capture: true, passive: true });
+
   $('rows').addEventListener('click', async (e) => {
     const toggleBtn = e.target.closest('[data-follow]');
     if (toggleBtn) {
       const editor = toggleBtn.closest('tr').nextElementSibling;
       if (editor) editor.hidden = !editor.hidden;
+      closeJalaliPops(null);
+      return;
+    }
+
+    const jalTrigger = e.target.closest('[data-jal-trigger]');
+    if (jalTrigger) {
+      const picker = jalTrigger.closest('[data-jal-picker]');
+      const pop = picker.querySelector('[data-jal-pop]');
+      if (pop.hidden) openJalaliPop(picker);
+      else pop.hidden = true;
+      return;
+    }
+
+    const jalDay = e.target.closest('[data-jal-day]');
+    if (jalDay) {
+      const picker = jalDay.closest('[data-jal-picker]');
+      const st = picker._jal;
+      st.sel = { jy: st.vy, jm: st.vm, jd: Number(jalDay.dataset.jalDay) };
+      renderJalaliGrid(picker);
+      commitJalaliPicker(picker);
+      return;
+    }
+
+    const jalNav = e.target.closest('[data-jal-prev],[data-jal-next]');
+    if (jalNav) {
+      const picker = jalNav.closest('[data-jal-picker]');
+      const st = picker._jal;
+      st.vm += jalNav.hasAttribute('data-jal-prev') ? -1 : 1;
+      if (st.vm < 1) { st.vm = 12; st.vy -= 1; }
+      if (st.vm > 12) { st.vm = 1; st.vy += 1; }
+      renderJalaliGrid(picker);
+      return;
+    }
+
+    const jalToday = e.target.closest('[data-jal-today]');
+    if (jalToday) {
+      const picker = jalToday.closest('[data-jal-picker]');
+      const st = picker._jal;
+      const t = J.todayParts();
+      st.sel = t; st.vy = t.jy; st.vm = t.jm;
+      renderJalaliGrid(picker);
+      commitJalaliPicker(picker);
+      return;
+    }
+
+    const jalClear = e.target.closest('[data-jal-clear]');
+    if (jalClear) {
+      const picker = jalClear.closest('[data-jal-picker]');
+      picker._jal.sel = null;
+      commitJalaliPicker(picker);
+      picker.querySelector('[data-jal-pop]').hidden = true;
+      return;
+    }
+
+    const jalApply = e.target.closest('[data-jal-apply]');
+    if (jalApply) {
+      const picker = jalApply.closest('[data-jal-picker]');
+      commitJalaliPicker(picker);
+      picker.querySelector('[data-jal-pop]').hidden = true;
       return;
     }
 
@@ -172,6 +367,7 @@
     if (closeBtn) {
       const editor = closeBtn.closest('tr.follow-editor-row');
       if (editor) editor.hidden = true;
+      closeJalaliPops(null);
       return;
     }
 
