@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ثبت نام‌شده‌ها | BLC5</title>
+  <link rel="icon" type="image/webp" href="/assets/img/blc5-emblem.webp">
+  <link rel="stylesheet" href="/assets/css/panel.css?v=1">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="/blc5">
+        <img src="/assets/img/blc5-wordmark.webp" alt="BLC5">
+        <span>پنل مدیریت</span>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link nav-link--external" href="/blc5" target="_blank" rel="noopener">صفحه اصلی ↗</a>
+        <a class="nav-link" href="/blc5-setting">تنظیمات سایت</a>
+        <a class="nav-link active" href="/blc5-registrants">ثبت نام‌شده‌ها</a>
+        <button class="nav-link" id="logout-btn" type="button" hidden>خروج</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">BLC5 · ADMIN</p>
+        <h1 class="page-title">افراد <em>ثبت نام کرده</em></h1>
+        <p class="page-sub">فهرست کامل پیش ثبت نام‌ها، جستجو، خروجی اکسل و مدیریت ظرفیت.</p>
+      </div>
+      <div class="btn-group">
+        <button class="btn" id="refresh-btn" type="button">بازنشانی</button>
+        <button class="btn btn--gold" id="export-btn" type="button">دریافت CSV</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">کل ثبت نام‌ها</div>
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-sub" id="stat-total-sub">از ظرفیت کل</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">ظرفیت باقیمانده</div>
+        <div class="stat-value gold" id="stat-remaining">—</div>
+        <div class="stat-sub">به‌روزرسانی خودکار</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">ثبت نام‌های امروز</div>
+        <div class="stat-value" id="stat-today">—</div>
+        <div class="stat-sub">بر اساس زمان سرور</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">آخرین ثبت نام</div>
+        <div class="stat-value" id="stat-last" style="font-size:17px;padding-top:8px">—</div>
+        <div class="stat-sub" id="stat-last-sub">—</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6"/>
+            <path d="m13.5 13.5 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <input id="search" type="search" placeholder="جستجو بر اساس نام، موبایل، کد رزرو یا شهر…">
+        </div>
+        <select id="source-filter" aria-label="فیلتر نحوه آشنایی">
+          <option value="">همه منابع</option>
+          <option value="instagram">اینستاگرام</option>
+          <option value="telegram">تلگرام</option>
+          <option value="youtube">یوتیوب</option>
+          <option value="friend">معرفی دوستان</option>
+          <option value="other">سایر</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>کد رزرو</th>
+              <th>نام و نام خانوادگی</th>
+              <th>موبایل</th>
+              <th>ایمیل</th>
+              <th>شهر</th>
+              <th>نحوه آشنایی</th>
+              <th>تاریخ ثبت</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="load-more" id="load-more" hidden>
+        <button class="btn" id="more-btn" type="button">نمایش بیشتر</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/assets/js/panel-common.js?v=1"></script>
+  <script src="/assets/js/registrants.js?v=1"></script>
+</body>
+</html>
