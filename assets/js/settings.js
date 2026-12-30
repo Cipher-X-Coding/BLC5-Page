@@ -159,8 +159,8 @@
   });
 
   document.getElementById('add-audience-item').addEventListener('click', () => {
-    if (audienceItems.length >= 6) {
-      A.notify('حداکثر ۶ مورد می‌توانید داشته باشید', 'error');
+    if (audienceItems.length >= 7) {
+      A.notify('حداکثر ۷ مورد می‌توانید داشته باشید', 'error');
       return;
     }
     audienceItems.push('');
