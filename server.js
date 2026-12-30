@@ -16,6 +16,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
@@ -82,6 +83,32 @@ const send = (res, status, body, headers = {}) => {
 };
 const sendJson = (res, status, obj) =>
   send(res, status, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+
+/* Static/page sender: gzip for text assets + ETag revalidation (304) so
+   repeat visits on phones skip re-downloading unchanged CSS/JS/fonts. */
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg']);
+const sendBuffer = (req, res, body, contentType, ext) => {
+  const etag = `W/"${crypto.createHash('sha1').update(body).digest('hex').slice(0, 16)}"`;
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' });
+    return res.end();
+  }
+  const headers = {
+    'Content-Type': contentType,
+    'Cache-Control': 'no-cache',
+    ETag: etag,
+    Vary: 'Accept-Encoding',
+  };
+  let out = body;
+  if (COMPRESSIBLE.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    out = zlib.gzipSync(body, { level: 6 });
+    headers['Content-Encoding'] = 'gzip';
+  }
+  headers['Content-Length'] = out.length;
+  res.writeHead(200, headers);
+  if (req.method === 'HEAD') return res.end();
+  res.end(out);
+};
 
 const readBody = (req) => new Promise((resolve, reject) => {
   let size = 0;
@@ -399,13 +426,26 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname in PAGES) {
     const filePath = PAGES[pathname];
-    fs.stat(filePath, (err, stat) => {
-      if (err || !stat.isFile()) return send(res, 404, 'Not Found');
-      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
-      if (req.method === 'HEAD') return res.end();
-      fs.createReadStream(filePath).pipe(res);
-    });
-    return;
+    let body;
+    try {
+      body = fs.readFileSync(filePath);
+    } catch (_) {
+      return send(res, 404, 'Not Found');
+    }
+    if (pathname === '/blc5') {
+      /* Inject the current remaining capacity so the hero number box is
+         sized correctly on first paint (no 3-digit flash then resize). */
+      const settings = getSettings();
+      const registrations = loadRecords().length;
+      const remaining = Math.max(0, settings.capacity - registrations);
+      const html = body.toString('utf8')
+        .replaceAll('__BLC5VAL_DIGITS__', String(String(remaining).length))
+        .replaceAll('__BLC5VAL_REMAINING__', String(remaining))
+        .replaceAll('__BLC5VAL_REGISTERED__', String(registrations))
+        .replaceAll('__BLC5VAL_CAPACITY__', String(settings.capacity));
+      body = Buffer.from(html, 'utf8');
+    }
+    return sendBuffer(req, res, body, MIME['.html'], '.html');
   }
 
   // ── Static assets (only /assets/**) ─────────────────────────────────────
@@ -415,16 +455,10 @@ const server = http.createServer(async (req, res) => {
   const assetsRoot = path.join(ROOT, 'assets') + path.sep;
   if (!filePath.startsWith(assetsRoot)) return send(res, 403, 'Forbidden');
 
-  fs.stat(filePath, (err, stat) => {
-    if (err || !stat.isFile()) return send(res, 404, 'Not Found');
+  fs.readFile(filePath, (err, body) => {
+    if (err) return send(res, 404, 'Not Found');
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, {
-      'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
-      'Last-Modified': stat.mtime.toUTCString(),
-    });
-    if (req.method === 'HEAD') return res.end();
-    fs.createReadStream(filePath).pipe(res);
+    return sendBuffer(req, res, body, MIME[ext] || 'application/octet-stream', ext);
   });
 });
 

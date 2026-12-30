@@ -116,21 +116,13 @@
     const cols = $$('.picker-col', picker);
     const wheels = [];
 
-    /* Box width follows the digit count (3 digits -> wide box, 2 -> narrower
-       and centered, 1 -> narrowest) with a smooth CSS width transition. */
-    const fitPickerWidth = () => {
-      const visible = Number(picker.dataset.digits || 3);
-      picker.style.width = `${visible * rowHeight() * 1.42 + 14}px`;
-    };
-
+    /* Box width follows the digit count via [data-digits] CSS rules
+       (3 digits -> wide box, 2 -> narrower and centered, 1 -> narrowest),
+       animated by the .picker width transition. The server also injects
+       the correct digit count into the first HTML paint. */
     const syncValue = (value) => {
       picker.setAttribute('aria-label', `ظرفیت باقیمانده: ${toFaDigits(value)}`);
-      const digitCount = String(clamp(value, 0, 999)).length;
-      picker.dataset.digits = String(digitCount);
-      cols.forEach((col, ci) => {
-        col.style.display = ci >= 3 - digitCount ? '' : 'none';
-      });
-      fitPickerWidth();
+      picker.dataset.digits = String(String(clamp(value, 0, 999)).length);
       if (meterFill) {
         meterFill.style.width = (totalCapacity > 0
           ? (clamp(value, 0, totalCapacity) / totalCapacity) * 100
@@ -138,8 +130,6 @@
       }
       syncStickyCapacity(value);
     };
-
-    window.addEventListener('resize', fitPickerWidth, { passive: true });
 
     const renderWheel = (w) => {
       const R = rowHeight();
@@ -379,6 +369,19 @@
       registeredTotal = Math.max(0, totalCapacity - localRemaining());
       spinTo(localRemaining());
     } else {
+      /* Server-injected initials: spin to the real remaining count right
+         away (box already sized correctly) instead of waiting for fetch. */
+      const initialRemaining = typeof window.__BLC5_REMAINING__ === 'number'
+        ? window.__BLC5_REMAINING__ : null;
+      if (initialRemaining !== null) {
+        if (typeof window.__BLC5_CAPACITY__ === 'number' && window.__BLC5_CAPACITY__ >= 1) {
+          totalCapacity = window.__BLC5_CAPACITY__;
+        }
+        if (typeof window.__BLC5_REGISTERED__ === 'number') {
+          registeredTotal = window.__BLC5_REGISTERED__;
+        }
+        spinTo(initialRemaining);
+      }
       Promise.all([
         fetch('/api/settings').then((r) => r.json()).catch(() => null),
         fetch('/api/stats').then((r) => r.json()).catch(() => null),
@@ -390,7 +393,11 @@
         const remaining = stats && typeof stats.remaining === 'number'
           ? stats.remaining
           : localRemaining();
-        spinTo(remaining);
+        if (initialRemaining === null || remaining !== initialRemaining) {
+          spinTo(remaining);
+        } else {
+          syncValue(capacityRemaining);
+        }
         syncFormState();
       });
     }
