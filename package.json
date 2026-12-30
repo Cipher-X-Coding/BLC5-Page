@@ -1,0 +1,13 @@
+{
+  "name": "blc5-pre-registration",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BLC5 course pre-registration landing page",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

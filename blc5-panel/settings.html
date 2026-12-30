@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>تنظیمات سایت | BLC5</title>
+  <link rel="icon" type="image/webp" href="/assets/img/blc5-emblem.webp">
+  <link rel="stylesheet" href="/assets/css/panel.css?v=1">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="/blc5">
+        <img src="/assets/img/blc5-wordmark.webp" alt="BLC5">
+        <span>پنل مدیریت</span>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link nav-link--external" href="/blc5" target="_blank" rel="noopener">صفحه اصلی ↗</a>
+        <a class="nav-link active" href="/blc5-setting">تنظیمات سایت</a>
+        <a class="nav-link" href="/blc5-registrants">ثبت نام‌شده‌ها</a>
+        <button class="nav-link" id="logout-btn" type="button" hidden>خروج</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">BLC5 · ADMIN</p>
+        <h1 class="page-title">تنظیمات <em>سایت</em></h1>
+        <p class="page-sub">تغییرات بلافاصله روی صفحهٔ اصلی <span dir="ltr">/blc5</span> اعمال می‌شود.</p>
+      </div>
+      <div class="btn-group">
+        <a class="btn" href="/blc5-registrants">مشاهده ثبت نام‌ها</a>
+        <a class="btn" href="/blc5" target="_blank" rel="noopener">پیش‌نمایش صفحه ↗</a>
+      </div>
+    </div>
+
+    <form id="settings-form">
+      <!-- Content -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">متن‌ها و عنوان‌ها</h2>
+            <p class="card-desc">عناوین هرو، بخش درباره دوره و فرم پیش ثبت نام را از اینجا ویرایش کنید.</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="titleLine1">خط اول عنوان هرو</label>
+            <input id="titleLine1" name="titleLine1" type="text" maxlength="80">
+          </div>
+          <div class="field">
+            <label for="titleLine2">خط دوم عنوان هرو (فارسی)</label>
+            <input id="titleLine2" name="titleLine2" type="text" maxlength="100">
+          </div>
+          <div class="field full">
+            <label for="titleEn">عنوان انگلیسی (جابه‌جایی نرم با فارسی)</label>
+            <input id="titleEn" name="titleEn" type="text" dir="ltr" maxlength="120">
+          </div>
+          <div class="field">
+            <label for="capacityLabel">برچسب عدد ظرفیت</label>
+            <input id="capacityLabel" name="capacityLabel" type="text" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="rotateSeconds">فاصلهٔ جابه‌جایی عنوان <span class="hint">(ثانیه، ۲ تا ۲۰)</span></label>
+            <input id="rotateSeconds" name="rotateSeconds" type="number" min="2" max="20" step="0.2">
+          </div>
+          <div class="field full">
+            <label for="aboutTitle">عنوان بخش «درباره دوره»</label>
+            <input id="aboutTitle" name="aboutTitle" type="text" maxlength="100">
+          </div>
+          <div class="field full">
+            <label for="aboutLead">توضیحات دوره</label>
+            <textarea id="aboutLead" name="aboutLead" maxlength="600"></textarea>
+          </div>
+          <div class="field full">
+            <label for="registerTitle">عنوان بخش پیش ثبت نام</label>
+            <input id="registerTitle" name="registerTitle" type="text" maxlength="100">
+          </div>
+          <div class="field full">
+            <label for="registerLead">توضیحات فرم پیش ثبت نام</label>
+            <textarea id="registerLead" name="registerLead" maxlength="400"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Capacity & state -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">ظرفیت و وضعیت ثبت نام</h2>
+            <p class="card-desc">عدد هرو به‌صورت خودکار برابر «ظرفیت کل − تعداد ثبت نام‌ها» است.</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="capacity">ظرفیت کل دوره</label>
+            <input id="capacity" name="capacity" type="number" min="1" max="10000" dir="ltr">
+            <span class="hint">پیش‌فرض: ۱۰۰</span>
+          </div>
+          <div class="field full">
+            <div class="switch-row">
+              <div>
+                <strong>پیش ثبت نام فعال است</strong>
+                <small>با خاموش کردن این گزینه، فرم پنهان و پیام بسته بودن نمایش داده می‌شود.</small>
+              </div>
+              <label class="switch">
+                <input id="formEnabled" name="formEnabled" type="checkbox">
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+          </div>
+          <div class="field full">
+            <label for="closedMessage">پیام هنگام بسته بودن ثبت نام</label>
+            <textarea id="closedMessage" name="closedMessage" maxlength="300"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Webhook -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">اطلاع‌رسانی خودکار (اختیاری)</h2>
+            <p class="card-desc">با هر ثبت نام جدید، یک درخواست POST حاوی اطلاعات فرد به آدرس زیر ارسال می‌شود (مثل تلگرام، Make یا سرور خودتان).</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="webhookUrl">آدرس Webhook</label>
+            <input id="webhookUrl" name="webhookUrl" type="url" dir="ltr" placeholder="https://example.com/webhook">
+            <span class="hint">برای غیرفعال‌کردن، خالی بگذارید.</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <span class="dirty-badge" id="dirty-badge">تغییرات ذخیره نشده است</span>
+        <button class="btn btn--gold" id="save-btn" type="submit">ذخیره تنظیمات</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/assets/js/panel-common.js?v=1"></script>
+  <script src="/assets/js/settings.js?v=1"></script>
+</body>
+</html>
