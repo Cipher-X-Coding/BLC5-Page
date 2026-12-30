@@ -31,6 +31,9 @@
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   };
 
+  const CAL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  const dateChip = (iso, extraClass = '') => `<span class="date-chip${extraClass ? ' ' + extraClass : ''}">${CAL_ICON}${A.escapeHtml(A.persianDate(iso))}</span>`;
+
   const todayKey = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -44,7 +47,7 @@
       $('stat-total-sub').textContent = `از ${A.toFaDigits(stats.capacity)} جایگاه`;
       $('stat-remaining').textContent = A.toFaDigits(stats.remaining);
       $('stat-today').textContent = A.toFaDigits(today);
-      $('stat-last').textContent = records.length ? A.persianDate(records[0].createdAt) : '—';
+      $('stat-last').innerHTML = records.length ? dateChip(records[0].createdAt, 'date-chip--lg') : '—';
       $('stat-last-sub').textContent = records.length ? records[0].fullname : 'هنوز ثبت نامی نیست';
     } catch (err) {
       A.notify(err.message, 'error');
@@ -91,11 +94,11 @@
         <td data-label="شهر">${r.city ? A.escapeHtml(r.city) : '<span class="muted">—</span>'}</td>
         <td data-label="حوزه کاری">${r.workField ? A.escapeHtml(r.workField) : '<span class="muted">—</span>'}</td>
         <td data-label="منبع"><span class="tag">${A.escapeHtml(source)}</span></td>
-        <td data-label="تاریخ"><span class="muted">${A.persianDate(r.createdAt)}</span></td>
+        <td data-label="تاریخ">${dateChip(r.createdAt)}</td>
         <td data-label="وضعیت پیگیری">
           <span class="tag st-${status}">${statusLabel(status)}</span>
           ${r.expertName ? `<span class="follow-meta">کارشناس: ${A.escapeHtml(r.expertName)}</span>` : ''}
-          ${r.nextFollowAt ? `<span class="follow-meta${overdue ? ' overdue' : ''}">پیگیری بعدی: ${A.persianDate(r.nextFollowAt)}${overdue ? ' (عقب‌افتاده)' : ''}</span>` : ''}
+          ${r.nextFollowAt ? `<span class="follow-meta${overdue ? ' overdue' : ''}">پیگیری بعدی: ${dateChip(r.nextFollowAt, overdue ? 'overdue' : '')}${overdue ? ' (عقب‌افتاده)' : ''}</span>` : ''}
         </td>
         <td data-label="عملیات">
           <button class="btn btn--sm" type="button" data-follow="${A.escapeHtml(r.id)}">پیگیری</button>
