@@ -602,9 +602,11 @@
         return '';
       }
       case 'workField':
+        if (!value) return 'لطفاً حوزه کاری خود را وارد کنید';
         if (value.length > 60) return 'حوزه کاری خیلی طولانی است';
         return '';
       case 'city':
+        if (!value) return 'لطفاً شهر محل سکونت خود را وارد کنید';
         if (value.length > 60) return 'نام شهر خیلی طولانی است';
         return '';
       case 'consent':
