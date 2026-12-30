@@ -14,6 +14,7 @@
     'aboutTitle', 'aboutLead', 'aboutEyebrow', 'aboutQuote', 'aboutAudienceTitle',
     'registerTitle', 'registerLead', 'interviewNote',
     'capacity', 'closedMessage', 'webhookUrl',
+    'telegramBotToken', 'telegramBotUsername', 'telegramWelcome', 'telegramSiteUrl',
   ];
 
   const toFaDigits = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -175,6 +176,7 @@
       if (el && s[k] !== undefined) el.value = s[k];
     });
     form.elements.formEnabled.checked = s.formEnabled !== false;
+    form.elements.telegramEnabled.checked = s.telegramEnabled === true;
     aboutBoxes = Array.isArray(s.aboutBoxes) && s.aboutBoxes.length
       ? s.aboutBoxes.map((b) => ({
         title: String(b?.title || ''),
@@ -194,6 +196,7 @@
     const payload = {};
     TEXT_FIELDS.forEach((k) => { if (form.elements[k]) payload[k] = form.elements[k].value; });
     payload.formEnabled = form.elements.formEnabled.checked;
+    payload.telegramEnabled = form.elements.telegramEnabled.checked;
     payload.aboutBoxes = aboutBoxes.map((b) => ({
       title: b.title,
       text: b.text,
@@ -223,10 +226,74 @@
     }
   });
 
+  /* ── Telegram file uploads ─────────────────────────────────────────────── */
+  const formatSize = (bytes) => {
+    if (!bytes) return '۰ بایت';
+    if (bytes < 1024) return `${toFaDigits(bytes)} بایت`;
+    if (bytes < 1024 * 1024) return `${toFaDigits((bytes / 1024).toFixed(1))} کیلوبایت`;
+    return `${toFaDigits((bytes / (1024 * 1024)).toFixed(1))} مگابایت`;
+  };
+
+  const refreshTelegramStatus = async () => {
+    try {
+      const st = await A.api('/api/blc5/telegram/status');
+      const pdfStatus = document.getElementById('tg-pdf-status');
+      const videoStatus = document.getElementById('tg-video-status');
+      const pdfDelete = document.getElementById('tg-pdf-delete');
+      const videoDelete = document.getElementById('tg-video-delete');
+      if (pdfStatus) pdfStatus.textContent = st.hasPdf ? `آپلود شده است (${formatSize(st.pdfSize)})` : 'فایلی آپلود نشده است';
+      if (videoStatus) videoStatus.textContent = st.hasVideo ? `آپلود شده است — ${st.videoName} (${formatSize(st.videoSize)})` : 'فایلی آپلود نشده است';
+      if (pdfDelete) pdfDelete.hidden = !st.hasPdf;
+      if (videoDelete) videoDelete.hidden = !st.hasVideo;
+    } catch (_) { /* status display is optional */ }
+  };
+
+  const wireUpload = (kind) => {
+    const fileInput = document.getElementById(`tg-${kind}-file`);
+    const uploadBtn = document.getElementById(`tg-${kind}-upload`);
+    const deleteBtn = document.getElementById(`tg-${kind}-delete`);
+    if (!fileInput || !uploadBtn) return;
+    uploadBtn.addEventListener('click', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) { A.notify('ابتدا فایل را انتخاب کنید', 'error'); return; }
+      uploadBtn.disabled = true;
+      const label = uploadBtn.textContent;
+      uploadBtn.textContent = 'در حال آپلود…';
+      try {
+        await A.api(`/api/blc5/telegram/${kind}`, {
+          method: 'POST',
+          headers: { 'Content-Type': file.type || 'application/octet-stream' },
+          body: file,
+        });
+        A.notify(kind === 'pdf' ? 'فایل PDF آپلود شد' : 'فایل ویدیو آپلود شد');
+        fileInput.value = '';
+        await refreshTelegramStatus();
+      } catch (err) {
+        A.notify(err.message, 'error');
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = label;
+      }
+    });
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', async () => {
+        try {
+          await A.api(`/api/blc5/telegram/${kind}`, { method: 'DELETE' });
+          A.notify('فایل حذف شد');
+          await refreshTelegramStatus();
+        } catch (err) {
+          A.notify(err.message, 'error');
+        }
+      });
+    }
+  };
+  wireUpload('pdf');
+  wireUpload('video');
+
   A.ready().then((ok) => {
     if (!ok) return;
     A.api('/api/blc5/settings')
-      .then(fill)
+      .then((s) => { fill(s); refreshTelegramStatus(); })
       .catch((err) => A.notify(err.message, 'error'));
   });
 })();

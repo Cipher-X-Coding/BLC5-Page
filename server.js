@@ -51,6 +51,11 @@ const DEFAULT_SETTINGS = {
   registerTitle: 'جایگاه خودتان را رزرو کنید',
   registerLead: 'اطلاعات زیر را تکمیل کنید تا در نخستین فرصت جزئیات دوره با شما به اشتراک گذاشته شود.',
   interviewNote: 'پیش‌ثبت‌نام این دوره برای مصاحبه است؛ پس از ثبت اطلاعات، برای هماهنگی زمان مصاحبه با شما تماس گرفته می‌شود.',
+  telegramEnabled: false,
+  telegramBotToken: '',
+  telegramBotUsername: '',
+  telegramWelcome: 'سلام {name} عزیز 👋\nپیش‌ثبت‌نام شما در دوره BLC5 با کد {code} ثبت شد.\nفایل معرفی دوره و ویدیوی دوره در ادامه برایتان ارسال می‌شود. به‌زودی برای هماهنگی مصاحبه با شما تماس می‌گیریم.',
+  telegramSiteUrl: '',
   formEnabled: true,
   closedMessage: 'پیش ثبت نام در حال حاضر بسته است. به زودی با ما همراه باشید.',
   rotateSeconds: 4.4,
@@ -191,7 +196,7 @@ const sanitizeSettings = (input) => {
     titleLine1: 80, titleLine2: 100, titleEn: 120, capacityLabel: 60,
     aboutTitle: 100, aboutLead: 600, aboutEyebrow: 60, aboutQuote: 300,
     aboutAudienceTitle: 100, registerTitle: 100, registerLead: 400, interviewNote: 300,
-    closedMessage: 300,
+    closedMessage: 300, telegramWelcome: 800,
   };
   for (const [k, max] of Object.entries(textKeys)) {
     if (input[k] !== undefined) out[k] = cleanStr(input[k], max);
@@ -223,16 +228,186 @@ const sanitizeSettings = (input) => {
     const url = cleanStr(input.webhookUrl, 400);
     out.webhookUrl = /^https?:\/\/\S+$/i.test(url) ? url : '';
   }
+  if (input.telegramEnabled !== undefined) out.telegramEnabled = Boolean(input.telegramEnabled);
+  if (input.telegramBotToken !== undefined) {
+    const token = cleanStr(input.telegramBotToken, 100);
+    out.telegramBotToken = /^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(token) ? token : '';
+  }
+  if (input.telegramBotUsername !== undefined) {
+    const username = cleanStr(input.telegramBotUsername, 40).replace(/^@/, '');
+    out.telegramBotUsername = /^[A-Za-z0-9_]{5,32}$/.test(username) ? username : '';
+  }
+  if (input.telegramSiteUrl !== undefined) {
+    const url = cleanStr(input.telegramSiteUrl, 300).replace(/\/+$/, '');
+    out.telegramSiteUrl = /^https?:\/\/\S+$/i.test(url) ? url : '';
+  }
   return out;
 };
 
 const publicSettings = (s) => {
-  const { webhookUrl, aboutBoxes, ...rest } = s;
+  const { webhookUrl, telegramBotToken, aboutBoxes, ...rest } = s;
   return {
     ...rest,
     aboutBoxes: (Array.isArray(aboutBoxes) ? aboutBoxes : DEFAULT_SETTINGS.aboutBoxes)
       .filter((b) => b && b.enabled !== false),
   };
+};
+
+/* ── Telegram delivery (welcome + PDF + video after /start) ───────────────
+   Flow: the registrant taps https://t.me/<bot>?start=<code> on the success
+   card, the bot receives /start <code> via long polling and replies with
+   the welcome text plus the course PDF/video uploaded from the panel.
+   Files live in data/telegram/ (never committed to git). */
+const TELEGRAM_API = (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, '');
+const TELEGRAM_DIR = path.join(DATA_DIR, 'telegram');
+const TELEGRAM_PDF = path.join(TELEGRAM_DIR, 'course.pdf');
+const telegramVideoPath = () => {
+  try {
+    const found = fs.readdirSync(TELEGRAM_DIR).find((f) => /^course\.(mp4|webm|mov)$/.test(f));
+    return found ? path.join(TELEGRAM_DIR, found) : null;
+  } catch (_) { return null; }
+};
+const DELIVERED_FILE = path.join(DATA_DIR, 'telegram-delivered.json');
+let deliveredSet = null;
+const loadDelivered = () => {
+  if (deliveredSet) return deliveredSet;
+  try { deliveredSet = new Set(JSON.parse(fs.readFileSync(DELIVERED_FILE, 'utf8'))); }
+  catch (_) { deliveredSet = new Set(); }
+  return deliveredSet;
+};
+const saveDelivered = () => {
+  try {
+    const list = [...loadDelivered()].slice(-5000);
+    fs.writeFileSync(DELIVERED_FILE, JSON.stringify(list), { encoding: 'utf8', mode: 0o600 });
+  } catch (_) { /* ignore */ }
+};
+
+const tgSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const telegramFetchUsername = async (token) => {
+  try {
+    const res = await fetch(`${TELEGRAM_API}/bot${token}/getMe`);
+    const data = await res.json().catch(() => ({}));
+    return data?.result?.username || '';
+  } catch (_) { return ''; }
+};
+
+const telegramSend = async (token, method, form) => {
+  const res = await fetch(`${TELEGRAM_API}/bot${token}/${method}`, { method: 'POST', body: form });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok !== true) {
+    throw new Error(`Telegram ${method} failed: ${data.description || res.status}`);
+  }
+  return data.result;
+};
+
+const telegramSendText = (token, chatId, text) => {
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  form.append('text', text);
+  return telegramSend(token, 'sendMessage', form);
+};
+
+const telegramSendFile = async (token, chatId, filePath, kind) => {
+  const buffer = fs.readFileSync(filePath);
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  if (kind === 'pdf') {
+    form.append('document', new Blob([buffer], { type: 'application/pdf' }), 'BLC5-course.pdf');
+    form.append('caption', 'فایل معرفی دوره BLC5');
+    await telegramSend(token, 'sendDocument', form);
+  } else {
+    const ext = path.extname(filePath).slice(1) || 'mp4';
+    form.append('video', new Blob([buffer], { type: `video/${ext === 'mov' ? 'quicktime' : ext}` }), `BLC5-course.${ext}`);
+    form.append('caption', 'ویدیوی معرفی دوره BLC5');
+    form.append('supports_streaming', 'true');
+    await telegramSend(token, 'sendVideo', form);
+  }
+};
+
+const fillWelcome = (template, record) => String(template || '')
+  .replaceAll('{name}', record.fullname || '')
+  .replaceAll('{code}', record.code || '')
+  .replaceAll('{phone}', record.phone || '');
+
+const handleTelegramStart = async (settings, message) => {
+  const token = settings.telegramBotToken;
+  const chatId = message?.chat?.id;
+  if (!token || chatId == null) return;
+  const text = String(message.text || '').trim();
+  const payload = text.startsWith('/start') ? text.slice(6).trim().split(/\s+/)[0] : '';
+  const record = payload ? loadRecords().find((r) => r.code === payload) : null;
+
+  if (!record) {
+    const site = settings.telegramSiteUrl ? `\n\nپیش‌ثبت‌نام دوره:\n${settings.telegramSiteUrl}/blc5` : '';
+    await telegramSendText(token, chatId, `سلام 👋\nبرای دریافت فایل‌های دوره، ابتدا از صفحه پیش‌ثبت‌نام دوره ثبت‌نام کنید و بعد روی دکمه دریافت در تلگرام بزنید.${site}`);
+    return;
+  }
+
+  const key = `${chatId}:${record.code}`;
+  if (loadDelivered().has(key)) {
+    await telegramSendText(token, chatId, 'فایل‌های دوره قبلاً برای شما ارسال شده‌اند. اگر نرسیدند، به پشتیبانی اطلاع دهید.');
+    return;
+  }
+
+  const welcome = fillWelcome(settings.telegramWelcome, record).trim();
+  if (welcome) await telegramSendText(token, chatId, welcome.slice(0, 4096));
+
+  if (fs.existsSync(TELEGRAM_PDF)) {
+    await telegramSendFile(token, chatId, TELEGRAM_PDF, 'pdf');
+  }
+  const videoPath = telegramVideoPath();
+  if (videoPath) {
+    await telegramSendFile(token, chatId, videoPath, 'video');
+  }
+  loadDelivered().add(key);
+  saveDelivered();
+  console.log(`[BLC5] Telegram files delivered for ${record.code}`);
+};
+
+let telegramPoller = null; // { token, stopped }
+const syncTelegramPoller = (settings) => {
+  const token = settings?.telegramEnabled ? settings.telegramBotToken : '';
+  if (telegramPoller && telegramPoller.token === token) return;
+  if (telegramPoller) telegramPoller.stopped = true;
+  telegramPoller = null;
+  if (!token) return;
+
+  const poller = { token, stopped: false };
+  telegramPoller = poller;
+  let offset = 0;
+  (async () => {
+    console.log('[BLC5] Telegram bot polling started');
+    while (!poller.stopped) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 40000);
+        let res;
+        try {
+          res = await fetch(`${TELEGRAM_API}/bot${token}/getUpdates?timeout=25&offset=${offset}`, { signal: controller.signal });
+        } finally { clearTimeout(timer); }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok !== true) {
+          if (res.status === 401) { console.error('[BLC5] Telegram token rejected (401); polling stopped'); break; }
+          throw new Error(`getUpdates failed: ${data.description || res.status}`);
+        }
+        for (const update of data.result || []) {
+          offset = update.update_id + 1;
+          const msg = update.message;
+          if (msg && String(msg.text || '').startsWith('/start')) {
+            try { await handleTelegramStart(getSettings(), msg); }
+            catch (err) { console.warn('[BLC5] Telegram delivery failed:', err.message); }
+          }
+        }
+      } catch (err) {
+        if (poller.stopped) break;
+        console.warn('[BLC5] Telegram polling retry:', err.message);
+        await tgSleep(3000);
+      }
+    }
+    if (telegramPoller === poller) telegramPoller = null;
+    console.log('[BLC5] Telegram bot polling stopped');
+  })();
 };
 
 /* ── Registrations store ────────────────────────────────────────────────── */
@@ -357,6 +532,9 @@ const server = http.createServer(async (req, res) => {
       code: entry.code,
       registrations: existing.length + 1,
       remaining: Math.max(0, settings.capacity - existing.length - 1),
+      telegramStartUrl: settings.telegramEnabled && settings.telegramBotToken && settings.telegramBotUsername
+        ? `https://t.me/${settings.telegramBotUsername}?start=${entry.code}`
+        : '',
       message: 'پیش ثبت نام با موفقیت ثبت شد',
     });
   }
@@ -373,6 +551,10 @@ const server = http.createServer(async (req, res) => {
     try { input = JSON.parse(await readBody(req)); }
     catch (_) { return sendJson(res, 400, { ok: false, message: 'دادهٔ معتبر نیست' }); }
     const next = sanitizeSettings(input || {});
+    if (next.telegramBotToken) {
+      const username = await telegramFetchUsername(next.telegramBotToken);
+      if (username) next.telegramBotUsername = username;
+    }
     try {
       fs.writeFileSync(SETTINGS_FILE, JSON.stringify(next, null, 2), { encoding: 'utf8', mode: 0o600 });
     } catch (err) {
@@ -380,7 +562,98 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 500, { ok: false, message: 'ذخیرهٔ تنظیمات با خطا مواجه شد' });
     }
     console.log('[BLC5] Settings updated');
+    syncTelegramPoller(next);
     return sendJson(res, 200, { ok: true, ...next });
+  }
+
+  // ── Telegram media uploads (admin-only) ──
+  const telegramStatus = () => {
+    const sizeOf = (p) => { try { return fs.statSync(p).size; } catch (_) { return 0; } };
+    const videoPath = telegramVideoPath();
+    return {
+      ok: true,
+      hasPdf: fs.existsSync(TELEGRAM_PDF),
+      pdfSize: sizeOf(TELEGRAM_PDF),
+      hasVideo: Boolean(videoPath),
+      videoName: videoPath ? path.basename(videoPath) : '',
+      videoSize: videoPath ? sizeOf(videoPath) : 0,
+    };
+  };
+
+  const streamUploadToFile = (req, dest, maxBytes) => new Promise((resolve, reject) => {
+    fs.mkdirSync(TELEGRAM_DIR, { recursive: true });
+    const ws = fs.createWriteStream(dest);
+    let received = 0;
+    let failed = false;
+    req.on('data', (chunk) => {
+      received += chunk.length;
+      if (received > maxBytes && !failed) {
+        failed = true;
+        ws.destroy();
+        try { fs.unlinkSync(dest); } catch (_) { /* ignore */ }
+        reject(Object.assign(new Error('too_large'), { status: 413 }));
+        req.resume();
+      }
+    });
+    req.pipe(ws);
+    ws.on('finish', () => { if (!failed) resolve(received); });
+    ws.on('error', reject);
+    req.on('error', reject);
+  });
+
+  if (pathname === '/api/blc5/telegram/status' && req.method === 'GET') {
+    if (!isAdmin(req)) return sendJson(res, 401, { ok: false, message: 'دسترسی غیرمجاز' });
+    return sendJson(res, 200, telegramStatus());
+  }
+
+  if (pathname === '/api/blc5/telegram/pdf' && (req.method === 'POST' || req.method === 'DELETE')) {
+    if (!isAdmin(req)) return sendJson(res, 401, { ok: false, message: 'دسترسی غیرمجاز' });
+    if (req.method === 'DELETE') {
+      try { fs.unlinkSync(TELEGRAM_PDF); } catch (_) { /* ignore */ }
+      return sendJson(res, 200, telegramStatus());
+    }
+    const type = String(req.headers['content-type'] || '');
+    if (!/pdf|octet-stream/.test(type)) {
+      return sendJson(res, 400, { ok: false, message: 'فقط فایل PDF قابل قبول است' });
+    }
+    try {
+      const size = await streamUploadToFile(req, TELEGRAM_PDF, 20 * 1024 * 1024);
+      console.log(`[BLC5] Telegram course PDF uploaded (${size} bytes)`);
+      return sendJson(res, 200, { ...telegramStatus(), uploaded: size });
+    } catch (err) {
+      return sendJson(res, err.status || 500, {
+        ok: false,
+        message: err.status === 413 ? 'حجم PDF بیشتر از ۲۰ مگابایت است' : 'آپلود PDF ناموفق بود',
+      });
+    }
+  }
+
+  if (pathname === '/api/blc5/telegram/video' && (req.method === 'POST' || req.method === 'DELETE')) {
+    if (!isAdmin(req)) return sendJson(res, 401, { ok: false, message: 'دسترسی غیرمجاز' });
+    if (req.method === 'DELETE') {
+      const current = telegramVideoPath();
+      if (current) { try { fs.unlinkSync(current); } catch (_) { /* ignore */ } }
+      return sendJson(res, 200, telegramStatus());
+    }
+    const extMap = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+    const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const ext = extMap[mime];
+    if (!ext) {
+      return sendJson(res, 400, { ok: false, message: 'فقط ویدیوهای MP4، WebM یا MOV قابل قبول هستند' });
+    }
+    for (const old of ['mp4', 'webm', 'mov']) {
+      try { fs.unlinkSync(path.join(TELEGRAM_DIR, `course.${old}`)); } catch (_) { /* ignore */ }
+    }
+    try {
+      const size = await streamUploadToFile(req, path.join(TELEGRAM_DIR, `course.${ext}`), 50 * 1024 * 1024);
+      console.log(`[BLC5] Telegram course video uploaded (${size} bytes)`);
+      return sendJson(res, 200, { ...telegramStatus(), uploaded: size });
+    } catch (err) {
+      return sendJson(res, err.status || 500, {
+        ok: false,
+        message: err.status === 413 ? 'حجم ویدیو بیشتر از ۵۰ مگابایت است' : 'آپلود ویدیو ناموفق بود',
+      });
+    }
   }
 
   if (pathname === '/api/registrations' && req.method === 'GET') {
@@ -461,6 +734,8 @@ const server = http.createServer(async (req, res) => {
     return sendBuffer(req, res, body, MIME[ext] || 'application/octet-stream', ext);
   });
 });
+
+syncTelegramPoller(getSettings());
 
 server.listen(PORT, HOST, () => {
   console.log(`BLC5 running at http://${HOST}:${PORT}`);

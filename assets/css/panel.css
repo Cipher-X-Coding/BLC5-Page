@@ -322,6 +322,30 @@ button, input, select, textarea { font: inherit; }
 }
 .editor-add-row { margin-top: 14px; }
 
+/* ── Telegram upload rows ───────────────────────────────────────────────── */
+.upload-list { display: grid; gap: 14px; margin-top: 20px; }
+.upload-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(8, 8, 10, .35);
+}
+.upload-field { flex: 1 1 260px; }
+.field input[type="file"] {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px dashed rgba(255, 255, 255, .18);
+  background: rgba(8, 8, 10, .62);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.upload-status { font-size: 11.5px; color: var(--dim); }
+
 /* ── Toolbar & Table ────────────────────────────────────────────────────── */
 .toolbar {
   display: flex;
