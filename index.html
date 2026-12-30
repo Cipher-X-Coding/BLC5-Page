@@ -183,16 +183,16 @@
 
             <div class="field-row">
               <div class="field">
-                <label for="city">شهر <span class="optional">(اختیاری)</span></label>
+                <label for="city">شهر <b>*</b></label>
                 <input id="city" name="city" type="text" autocomplete="address-level2"
-                       placeholder="مثال: تهران" maxlength="60">
+                       placeholder="مثال: تهران" maxlength="60" required>
                 <small class="error-msg" data-error-for="city"></small>
               </div>
 
               <div class="field">
-                <label for="workField">حوزه کاری <span class="optional">(اختیاری)</span></label>
+                <label for="workField">حوزه کاری <b>*</b></label>
                 <input id="workField" name="workField" type="text" autocomplete="organization-title"
-                       placeholder="مثال: فروش و بازاریابی" maxlength="60">
+                       placeholder="مثال: فروش و بازاریابی" maxlength="60" required>
                 <small class="error-msg" data-error-for="workField"></small>
               </div>
             </div>
@@ -290,6 +290,6 @@
     </svg>
   </a>
 
-  <script src="/assets/js/main.js?v=14" defer></script>
+  <script src="/assets/js/main.js?v=15" defer></script>
 </body>
 </html>

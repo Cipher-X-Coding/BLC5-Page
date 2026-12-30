@@ -461,6 +461,8 @@ const validate = (input) => {
 
   if (fullname.length < 2) return { error: 'لطفاً نام و نام خانوادگی معتبر وارد کنید' };
   if (!/^09\d{9}$/.test(phone)) return { error: 'شماره موبایل معتبر نیست (مثال: ۰۹۱۲ ۳۴۵ ۶۷۸۹)' };
+  if (!city) return { error: 'لطفاً شهر محل سکونت خود را وارد کنید' };
+  if (!workField) return { error: 'لطفاً حوزه کاری خود را وارد کنید' };
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'فرمت ایمیل معتبر نیست' };
   if (!['', 'instagram', 'telegram', 'youtube', 'friend', 'other'].includes(source)) {
     return { error: 'گزینهٔ نحوهٔ آشنایی معتبر نیست' };
