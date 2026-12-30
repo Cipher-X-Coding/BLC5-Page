@@ -640,6 +640,17 @@
     const phoneDisplay = toLatinDigits(data.phone).replace(/(\d{4})(?=\d)/, '$1 ');
     summary.textContent = `${data.fullname} · ${phoneDisplay}`;
 
+    const telegramBox = $('#telegram-box');
+    const telegramLink = $('#telegram-link');
+    if (telegramBox && telegramLink) {
+      if (data.telegramStartUrl) {
+        telegramLink.href = data.telegramStartUrl;
+        telegramBox.hidden = false;
+      } else {
+        telegramBox.hidden = true;
+      }
+    }
+
     // Re-trigger checkmark animation
     $$('.success-ring, .success-check', successCard).forEach((el) => {
       el.style.animation = 'none';
