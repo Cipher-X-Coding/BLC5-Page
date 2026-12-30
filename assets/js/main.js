@@ -116,9 +116,21 @@
     const cols = $$('.picker-col', picker);
     const wheels = [];
 
+    /* Box width follows the digit count (3 digits -> wide box, 2 -> narrower
+       and centered, 1 -> narrowest) with a smooth CSS width transition. */
+    const fitPickerWidth = () => {
+      const visible = Number(picker.dataset.digits || 3);
+      picker.style.width = `${visible * rowHeight() * 1.42 + 14}px`;
+    };
+
     const syncValue = (value) => {
       picker.setAttribute('aria-label', `ظرفیت باقیمانده: ${toFaDigits(value)}`);
-      picker.classList.toggle('is-leading-blank', value < 100);
+      const digitCount = String(clamp(value, 0, 999)).length;
+      picker.dataset.digits = String(digitCount);
+      cols.forEach((col, ci) => {
+        col.style.display = ci >= 3 - digitCount ? '' : 'none';
+      });
+      fitPickerWidth();
       if (meterFill) {
         meterFill.style.width = (totalCapacity > 0
           ? (clamp(value, 0, totalCapacity) / totalCapacity) * 100
@@ -126,6 +138,8 @@
       }
       syncStickyCapacity(value);
     };
+
+    window.addEventListener('resize', fitPickerWidth, { passive: true });
 
     const renderWheel = (w) => {
       const R = rowHeight();
